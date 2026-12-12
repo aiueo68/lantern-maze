@@ -1,24 +1,25 @@
-// render.js — draws the Silk Maze boutique: plum carpet with polka dots,
-// display-shelf walls trimmed in champagne gold with argyle diamonds,
-// golden clasps, glass case doors, silk spools and patterned stocking
-// designs to collect, snag traps, the glowing boutique archway and the
-// silk-bearer. Explored ground is warm and lit; the rest waits in deep
-// plum shadow so the whole maze always reads at a glance.
+// render.js — draws the 恋足迷宫 (Footprint Maze): a plum-and-champagne
+// gallery where every motif is a foot. Collectible foot-shaped designs in
+// argyle, polka-dot and lace-edge patterns, golden footprint clasps that
+// open display-case doors, footprint path markers and a footprint trail
+// behind the walker, snag traps, and a glowing archway crowned with a
+// large footprint emblem. Explored ground is warm and lit; the rest waits
+// in deep plum shadow so the whole maze always reads at a glance.
 
 import { DIRS, cellKey } from './maze.js';
 import { DOOR_COLORS } from './levels.js';
 import { playerPosition } from './player.js';
 
 export const PALETTE = {
-  night: '#170a16',
-  floorLit: '#4c2747',
-  floorLitAlt: '#432140',
-  floorDark: '#251224',
-  floorDarkAlt: '#200f1f',
+  night: '#150814',
+  floorLit: '#50294b',
+  floorLitAlt: '#462244',
+  floorDark: '#261226',
+  floorDarkAlt: '#200f20',
   hedge: '#2e1428',
-  hedgeLight: '#5f2c4e',
-  hedgeTop: '#e8c58c',
-  gold: '#e8c58c',
+  hedgeLight: '#63304f',
+  hedgeTop: '#ecca96',
+  gold: '#ecca96',
   exitRed: '#e2547a',
   exitDark: '#7e2440',
   ink: '#fdf3f7',
@@ -52,7 +53,42 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/** Stone floor tiles, warm where explored, dusky where not, plus a start rug. */
+/**
+ * Foot-sole silhouette as one path, centred on origin, toes up.
+ * `s` is the cell size; the print spans roughly 0.42s wide, 0.78s tall.
+ * `flip` mirrors left/right foot. Fill, stroke and clip all work on it.
+ */
+function footPath(ctx, s, flip = 1) {
+  const f = flip < 0 ? -1 : 1;
+  ctx.beginPath();
+  // Forefoot pad, leaning slightly toward the big-toe side.
+  ctx.ellipse(f * s * 0.012, -s * 0.06, s * 0.155, s * 0.225, f * 0.1, 0, Math.PI * 2);
+  // Heel pad.
+  ctx.ellipse(-f * s * 0.008, s * 0.255, s * 0.105, s * 0.125, f * 0.06, 0, Math.PI * 2);
+  // Five toes arcing over the forefoot, big toe on the inner side.
+  const toes = [
+    [0.128, -0.315, 0.06], [0.052, -0.352, 0.047], [-0.022, -0.358, 0.042],
+    [-0.092, -0.342, 0.037], [-0.152, -0.308, 0.031],
+  ];
+  for (const [tx, ty, tr] of toes) {
+    ctx.moveTo(f * tx * s + tr * s, ty * s);
+    ctx.arc(f * tx * s, ty * s, tr * s, 0, Math.PI * 2);
+  }
+}
+
+/** A small filled footprint stamp, rotated, for floors, walls and trails. */
+function stampFoot(ctx, px, py, s, flip, angle, style, alpha = 1) {
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(angle);
+  ctx.globalAlpha = alpha;
+  footPath(ctx, s, flip);
+  ctx.fillStyle = style;
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Plum carpet tiles; explored cells carry a faint footprint marker. */
 function drawFloor(ctx, state, geo) {
   const { level, explored } = state;
   for (let y = 0; y < level.rows; y++) {
@@ -62,40 +98,45 @@ function drawFloor(ctx, state, geo) {
       ctx.fillStyle = lit ? (alt ? PALETTE.floorLit : PALETTE.floorLitAlt)
         : (alt ? PALETTE.floorDark : PALETTE.floorDarkAlt);
       ctx.fillRect(geo.originX + x * geo.cell, geo.originY + y * geo.cell, geo.cell, geo.cell);
-      // Polka-dot carpet motif, echoing dotted hosiery.
       const { px, py } = centre(geo, x, y);
-      ctx.fillStyle = lit ? 'rgba(247,231,200,0.16)' : 'rgba(220,184,204,0.07)';
-      for (const [ox, oy] of [[-0.24, -0.24], [0.24, 0.24]]) {
-        ctx.beginPath();
-        ctx.arc(px + ox * geo.cell, py + oy * geo.cell, geo.cell * 0.045, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      if (hashCell(x, y) > 0.8) {
-        // Occasional argyle diamond woven into the carpet.
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = lit ? 'rgba(226,84,122,0.28)' : 'rgba(226,84,122,0.12)';
-        const d = geo.cell * 0.11;
-        ctx.fillRect(-d / 2, -d / 2, d, d);
-        ctx.restore();
+      const seed = hashCell(x, y);
+      if (lit) {
+        // Your own footprints where you have walked, alternating feet.
+        const flip = (x + y) % 2 === 0 ? 1 : -1;
+        stampFoot(ctx, px, py, geo.cell * 0.52, flip, (seed - 0.5) * 0.7,
+          'rgba(247,231,200,0.20)');
+      } else if (seed > 0.72) {
+        // A lone print waiting in the dark, hinting the gallery beyond.
+        stampFoot(ctx, px, py, geo.cell * 0.46, seed > 0.86 ? -1 : 1,
+          (seed - 0.5) * 1.4, 'rgba(226,84,122,0.16)');
+      } else {
+        ctx.fillStyle = 'rgba(220,184,204,0.07)';
+        for (const [ox, oy] of [[-0.24, -0.24], [0.24, 0.24]]) {
+          ctx.beginPath();
+          ctx.arc(px + ox * geo.cell, py + oy * geo.cell, geo.cell * 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }
   const start = centre(geo, level.start.x, level.start.y);
-  ctx.strokeStyle = 'rgba(232,197,140,0.7)';
+  ctx.strokeStyle = 'rgba(236,202,150,0.75)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(start.px, start.py, geo.cell * 0.34, 0, Math.PI * 2);
+  ctx.arc(start.px, start.py, geo.cell * 0.36, 0, Math.PI * 2);
   ctx.stroke();
+  stampFoot(ctx, start.px - geo.cell * 0.1, start.py + geo.cell * 0.02,
+    geo.cell * 0.5, 1, -0.25, 'rgba(247,231,200,0.55)');
+  stampFoot(ctx, start.px + geo.cell * 0.12, start.py - geo.cell * 0.04,
+    geo.cell * 0.5, -1, 0.2, 'rgba(247,231,200,0.4)');
   ctx.fillStyle = 'rgba(247,231,200,0.95)';
-  ctx.font = `700 ${Math.max(8, geo.cell * 0.2)}px Georgia, serif`;
+  ctx.font = `700 ${Math.max(8, geo.cell * 0.19)}px Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('START', start.px, start.py);
+  ctx.fillText('START', start.px, start.py + geo.cell * 0.3);
 }
 
-/** Display-shelf walls: plum shelving, champagne trim, argyle diamonds. */
+/** Display-shelf walls: plum shelving, champagne trim, footprint studs. */
 function drawHedges(ctx, state, geo) {
   const { level } = state;
   const segments = [];
@@ -122,29 +163,25 @@ function drawHedges(ctx, state, geo) {
   strokeAll(PALETTE.hedge, geo.cell * 0.32, 0);
   strokeAll(PALETTE.hedgeLight, geo.cell * 0.2, -geo.cell * 0.04);
   strokeAll(PALETTE.hedgeTop, geo.cell * 0.045, -geo.cell * 0.1);
-  // Argyle diamonds studded along the shelving, alternating rose and cream.
+  // Tiny golden footprints studded along the shelving, toes pointing onward.
   for (const [ax, ay, bx, by] of segments) {
     const seed = hashCell(Math.round(ax), Math.round(ay));
-    if (seed < 0.35) continue;
+    if (seed < 0.42) continue;
     const mx = ax + (bx - ax) * seed;
-    const my = ay + (by - ay) * seed - geo.cell * 0.02;
-    ctx.save();
-    ctx.translate(mx, my);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = seed > 0.68 ? 'rgba(247,231,200,0.85)' : 'rgba(226,84,122,0.8)';
-    const d = geo.cell * 0.09;
-    ctx.fillRect(-d / 2, -d / 2, d, d);
-    ctx.restore();
+    const my = ay + (by - ay) * seed - geo.cell * 0.03;
+    const along = Math.atan2(by - ay, bx - ax) + Math.PI / 2;
+    stampFoot(ctx, mx, my, geo.cell * 0.3, seed > 0.71 ? -1 : 1, along,
+      seed > 0.68 ? 'rgba(247,231,200,0.9)' : 'rgba(226,84,122,0.85)');
   }
 }
 
-/** A coloured display-case door barring one corridor, clasp plate centre. */
+/** A coloured display-case door barring one corridor, footprint plate centre. */
 function drawDoor(ctx, state, geo, door, time) {
   const a = centre(geo, door.a.x, door.a.y);
   const b = centre(geo, door.b.x, door.b.y);
   const mx = (a.px + b.px) / 2;
   const my = (a.py + b.py) / 2;
-  const vertical = door.a.x !== door.b.x; // crossing east-west: door stands vertical
+  const vertical = door.a.x !== door.b.x;
   const color = DOOR_COLORS[door.color];
   const span = geo.cell * 0.92;
   const thick = geo.cell * 0.2;
@@ -157,7 +194,6 @@ function drawDoor(ctx, state, geo, door, time) {
   ctx.fillStyle = glow;
   ctx.fillRect(-geo.cell, -geo.cell, geo.cell * 2, geo.cell * 2);
   if (door.open) {
-    // Both glass leaves swung wide against the shelving, bright edges showing.
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.translate(0, side * span / 2);
@@ -183,31 +219,36 @@ function drawDoor(ctx, state, geo, door, time) {
     roundRect(ctx, -thick * 0.32, y - span * 0.07, thick * 0.64, span * 0.14, 3);
     ctx.fill();
   }
-  const pulse = 1 + Math.sin(time * 3 + door.color) * 0.08;
+  // Footprint emblem plate where the clasp will fit.
+  const pulse = 1 + Math.sin(time * 3 + door.color) * 0.07;
   ctx.fillStyle = '#2a1226';
   ctx.beginPath();
-  ctx.arc(0, 0, geo.cell * 0.13 * pulse, 0, Math.PI * 2);
+  ctx.arc(0, 0, geo.cell * 0.17 * pulse, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = color.main;
-  ctx.beginPath();
-  ctx.arc(0, -geo.cell * 0.03, geo.cell * 0.05, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(-geo.cell * 0.022, -geo.cell * 0.01, geo.cell * 0.045, geo.cell * 0.09);
+  ctx.strokeStyle = color.main;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  stampFoot(ctx, 0, geo.cell * 0.01, geo.cell * 0.34 * pulse, 1, 0, color.main);
   ctx.restore();
 }
 
-/** The exit: a glowing boutique archway with a hanging EXIT sign. */
+/** The exit: glowing archway crowned with a large footprint emblem. */
 function drawExitGate(ctx, state, geo, time) {
   const { px, py } = centre(geo, state.level.exit.x, state.level.exit.y);
   const s = geo.cell;
   const pulse = 0.75 + Math.sin(time * 2.4) * 0.25;
-  const glow = ctx.createRadialGradient(px, py, 2, px, py, s * 1.8);
+  const glow = ctx.createRadialGradient(px, py, 2, px, py, s * 1.9);
   glow.addColorStop(0, `rgba(255,150,180,${0.55 * pulse})`);
   glow.addColorStop(0.55, `rgba(226,84,122,${0.25 * pulse})`);
   glow.addColorStop(1, 'rgba(226,84,122,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(px - s * 1.9, py - s * 1.9, s * 3.8, s * 3.8);
-  // Pillars
+  // Footprint trail leading into the arch.
+  stampFoot(ctx, px - s * 0.16, py + s * 0.42, s * 0.42, 1, -0.15,
+    `rgba(255,205,220,${0.5 * pulse})`);
+  stampFoot(ctx, px + s * 0.14, py + s * 0.3, s * 0.42, -1, 0.12,
+    `rgba(255,205,220,${0.65 * pulse})`);
+  // Pillars with golden capitals.
   ctx.fillStyle = PALETTE.exitDark;
   roundRect(ctx, px - s * 0.44, py - s * 0.18, s * 0.15, s * 0.66, 3);
   ctx.fill();
@@ -218,7 +259,7 @@ function drawExitGate(ctx, state, geo, time) {
   ctx.fill();
   roundRect(ctx, px + s * 0.27, py - s * 0.24, s * 0.19, s * 0.09, 3);
   ctx.fill();
-  // Arch curve
+  // Arch curve.
   ctx.strokeStyle = PALETTE.exitRed;
   ctx.lineWidth = s * 0.13;
   ctx.lineCap = 'round';
@@ -230,187 +271,222 @@ function drawExitGate(ctx, state, geo, time) {
   ctx.beginPath();
   ctx.arc(px, py - s * 0.16, s * 0.37, Math.PI, 0);
   ctx.stroke();
-  // Hanging sign
+  // Large footprint emblem hanging in the arch, gently pulsing.
+  const emblem = s * (0.62 + Math.sin(time * 2.4) * 0.03);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,150,180,0.9)';
+  ctx.shadowBlur = s * 0.22 * pulse;
+  stampFoot(ctx, px, py - s * 0.18, emblem, 1, 0, '#fdf3f7');
+  ctx.restore();
+  stampFoot(ctx, px, py - s * 0.18, emblem * 0.72, 1, 0, PALETTE.exitRed);
+  // EXIT sign below the emblem.
   ctx.fillStyle = '#fdf3f7';
-  roundRect(ctx, px - s * 0.21, py - s * 0.14, s * 0.42, s * 0.21, 3);
+  roundRect(ctx, px - s * 0.21, py + s * 0.08, s * 0.42, s * 0.2, 3);
   ctx.fill();
   ctx.fillStyle = PALETTE.exitDark;
   ctx.font = `800 ${Math.max(8, s * 0.15)}px Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXIT', px, py - s * 0.03);
-  // Sparkles drifting through the arch
+  ctx.fillText('EXIT', px, py + s * 0.185);
   for (let i = 0; i < 5; i++) {
     const angle = time * 1.4 + (i * Math.PI * 2) / 5;
     ctx.fillStyle = 'rgba(255,205,220,0.9)';
     ctx.beginPath();
-    ctx.arc(px + Math.cos(angle) * s * 0.34, py + s * 0.16 + Math.sin(angle) * s * 0.26, s * 0.035, 0, Math.PI * 2);
+    ctx.arc(px + Math.cos(angle) * s * 0.4, py + s * 0.1 + Math.sin(angle) * s * 0.3, s * 0.035, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
-/** Flat fashion-icon stocking silhouette, centred on origin, cell-scaled. */
-function stockingPath(ctx, s) {
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.1, -s * 0.32);
-  ctx.lineTo(s * 0.1, -s * 0.32);
-  ctx.lineTo(s * 0.1, s * 0.1);
-  ctx.quadraticCurveTo(s * 0.1, s * 0.2, s * 0.2, s * 0.2);
-  ctx.lineTo(s * 0.27, s * 0.2);
-  ctx.quadraticCurveTo(s * 0.34, s * 0.2, s * 0.34, s * 0.27);
-  ctx.quadraticCurveTo(s * 0.34, s * 0.34, s * 0.26, s * 0.34);
-  ctx.lineTo(-s * 0.02, s * 0.34);
-  ctx.quadraticCurveTo(-s * 0.1, s * 0.34, -s * 0.1, s * 0.24);
-  ctx.closePath();
-}
-
-const STOCKING_DESIGNS = [
-  { body: '#26222e', band: '#e8c58c', pattern: 'argyle', ink: 'rgba(247,231,200,0.9)' },
-  { body: '#7e2440', band: '#f7e7c8', pattern: 'dots', ink: 'rgba(253,243,247,0.9)' },
-  { body: '#e8c58c', band: '#7e2440', pattern: 'dots', ink: 'rgba(126,36,64,0.75)' },
-  { body: '#3c2a4d', band: '#e2547a', pattern: 'argyle', ink: 'rgba(255,205,220,0.9)' },
+const FOOT_DESIGNS = [
+  { body: '#26222e', band: '#ecca96', pattern: 'argyle', ink: 'rgba(247,231,200,0.92)' },
+  { body: '#7e2440', band: '#f7e7c8', pattern: 'dots', ink: 'rgba(253,243,247,0.92)' },
+  { body: '#ecca96', band: '#7e2440', pattern: 'lace', ink: 'rgba(126,36,64,0.8)' },
+  { body: '#3c2a4d', band: '#e2547a', pattern: 'dots', ink: 'rgba(255,205,220,0.92)' },
+  { body: '#8a3a68', band: '#f7e7c8', pattern: 'argyle', ink: 'rgba(253,243,247,0.9)' },
 ];
 
-function drawStockingDesign(ctx, geo, coin, time) {
-  const { px, py } = centre(geo, coin.x, coin.y);
-  const bob = Math.sin(time * 2.8 + coin.x * 1.3 + coin.y) * geo.cell * 0.04;
-  const design = STOCKING_DESIGNS[Math.floor(hashCell(coin.x * 7, coin.y * 11) * STOCKING_DESIGNS.length) % STOCKING_DESIGNS.length];
-  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.55);
-  glow.addColorStop(0, 'rgba(232,197,140,0.35)');
-  glow.addColorStop(1, 'rgba(232,197,140,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(px - geo.cell * 0.6, py + bob - geo.cell * 0.6, geo.cell * 1.2, geo.cell * 1.2);
+/** Pattern fill clipped inside a foot silhouette, origin-centred. */
+function patternFoot(ctx, s, design, flip) {
   ctx.save();
-  ctx.translate(px - geo.cell * 0.09, py + bob);
-  ctx.scale(1.18, 1.18);
-  ctx.rotate(Math.sin(time * 1.8 + coin.x) * 0.06);
-  stockingPath(ctx, geo.cell);
-  ctx.fillStyle = design.body;
-  ctx.fill();
-  ctx.save();
-  stockingPath(ctx, geo.cell);
+  footPath(ctx, s, flip);
   ctx.clip();
   ctx.fillStyle = design.ink;
   if (design.pattern === 'dots') {
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 2; c++) {
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 3; c++) {
         ctx.beginPath();
-        ctx.arc((c - 0.5) * geo.cell * 0.11 + (r % 2) * geo.cell * 0.05,
-          -geo.cell * 0.16 + r * geo.cell * 0.13, geo.cell * 0.028, 0, Math.PI * 2);
+        ctx.arc((c - 1) * s * 0.11 + (r % 2) * s * 0.05,
+          -s * 0.24 + r * s * 0.14, s * 0.03, 0, Math.PI * 2);
         ctx.fill();
       }
     }
+  } else if (design.pattern === 'argyle') {
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 2; c++) {
+        ctx.save();
+        ctx.translate((c - 0.5) * s * 0.15, -s * 0.2 + r * s * 0.17);
+        ctx.rotate(Math.PI / 4);
+        const d = s * 0.085;
+        ctx.fillRect(-d / 2, -d / 2, d, d);
+        ctx.restore();
+      }
+    }
   } else {
-    for (let r = 0; r < 3; r++) {
-      ctx.save();
-      ctx.translate(0, -geo.cell * 0.13 + r * geo.cell * 0.16);
-      ctx.rotate(Math.PI / 4);
-      const d = geo.cell * 0.085;
-      ctx.fillRect(-d / 2, -d / 2, d, d);
-      ctx.restore();
+    // Lace edge: scalloped rows sweeping down the sole.
+    ctx.strokeStyle = design.ink;
+    ctx.lineWidth = Math.max(1.2, s * 0.022);
+    for (let r = 0; r < 4; r++) {
+      ctx.beginPath();
+      for (let c = 0; c < 4; c++) {
+        ctx.arc(-s * 0.15 + c * s * 0.1, -s * 0.18 + r * s * 0.16,
+          s * 0.05, Math.PI, 0);
+      }
+      ctx.stroke();
     }
   }
-  // Silk sheen stripe down the leg
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.fillRect(-geo.cell * 0.055, -geo.cell * 0.32, geo.cell * 0.035, geo.cell * 0.66);
+  // Satin sheen down the arch.
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.fillRect(-s * 0.05, -s * 0.4, s * 0.04, s * 0.82);
   ctx.restore();
-  // Lace top band
-  ctx.fillStyle = design.band;
-  roundRect(ctx, -geo.cell * 0.11, -geo.cell * 0.36, geo.cell * 0.22, geo.cell * 0.09, 2);
+}
+
+/** One collectible foot-shaped design on display, bobbing in its glow. */
+function drawFootDesign(ctx, geo, coin, time) {
+  const { px, py } = centre(geo, coin.x, coin.y);
+  const bob = Math.sin(time * 2.8 + coin.x * 1.3 + coin.y) * geo.cell * 0.04;
+  const design = FOOT_DESIGNS[Math.floor(hashCell(coin.x * 7, coin.y * 11) * FOOT_DESIGNS.length) % FOOT_DESIGNS.length];
+  const flip = hashCell(coin.x * 3, coin.y * 5) > 0.5 ? -1 : 1;
+  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.58);
+  glow.addColorStop(0, 'rgba(236,202,150,0.38)');
+  glow.addColorStop(1, 'rgba(236,202,150,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(px - geo.cell * 0.62, py + bob - geo.cell * 0.62, geo.cell * 1.24, geo.cell * 1.24);
+  // Display cushion shadow.
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(px, py + bob + geo.cell * 0.36, geo.cell * 0.24, geo.cell * 0.07, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(247,231,200,0.55)';
-  ctx.lineWidth = 1.2;
-  stockingPath(ctx, geo.cell);
+  ctx.save();
+  ctx.translate(px, py + bob);
+  ctx.rotate(Math.sin(time * 1.8 + coin.x) * 0.07);
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = geo.cell * 0.08;
+  ctx.shadowOffsetY = geo.cell * 0.03;
+  footPath(ctx, geo.cell, flip);
+  ctx.fillStyle = design.body;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  patternFoot(ctx, geo.cell, design, flip);
+  // Heel band in the design's accent colour.
+  ctx.save();
+  footPath(ctx, geo.cell, flip);
+  ctx.clip();
+  ctx.fillStyle = design.band;
+  ctx.fillRect(-geo.cell * 0.24, geo.cell * 0.27, geo.cell * 0.48, geo.cell * 0.12);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(247,231,200,0.65)';
+  ctx.lineWidth = 1.4;
+  footPath(ctx, geo.cell, flip);
   ctx.stroke();
   ctx.restore();
 }
 
-function drawSilkSpool(ctx, geo, coin, time) {
+/** The rarer collectible: a golden footprint charm with a rose gem. */
+function drawFootCharm(ctx, geo, coin, time) {
   const { px, py } = centre(geo, coin.x, coin.y);
   const bob = Math.sin(time * 3 + coin.x + coin.y * 1.7) * geo.cell * 0.035;
-  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.5);
-  glow.addColorStop(0, 'rgba(255,205,220,0.4)');
+  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.55);
+  glow.addColorStop(0, 'rgba(255,205,220,0.45)');
   glow.addColorStop(1, 'rgba(255,205,220,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(px - geo.cell * 0.55, py + bob - geo.cell * 0.55, geo.cell * 1.1, geo.cell * 1.1);
+  ctx.fillRect(px - geo.cell * 0.6, py + bob - geo.cell * 0.6, geo.cell * 1.2, geo.cell * 1.2);
   ctx.save();
   ctx.translate(px, py + bob);
-  ctx.rotate(0.35);
-  const w = geo.cell * 0.3;
-  const h = geo.cell * 0.42;
-  // Thread body with diagonal wraps
-  ctx.fillStyle = '#e2547a';
-  roundRect(ctx, -w / 2, -h / 2 + geo.cell * 0.05, w, h - geo.cell * 0.1, 3);
+  ctx.rotate(Math.sin(time * 2 + coin.y) * 0.1);
+  ctx.shadowColor = 'rgba(236,202,150,0.8)';
+  ctx.shadowBlur = geo.cell * 0.14;
+  footPath(ctx, geo.cell * 0.92, 1);
+  const gold = ctx.createLinearGradient(0, -geo.cell * 0.4, 0, geo.cell * 0.4);
+  gold.addColorStop(0, '#f7e7c8');
+  gold.addColorStop(0.55, '#ecca96');
+  gold.addColorStop(1, '#c99a55');
+  ctx.fillStyle = gold;
   ctx.fill();
-  ctx.save();
-  roundRect(ctx, -w / 2, -h / 2 + geo.cell * 0.05, w, h - geo.cell * 0.1, 3);
-  ctx.clip();
-  ctx.strokeStyle = 'rgba(253,243,247,0.55)';
-  ctx.lineWidth = geo.cell * 0.03;
-  for (let i = -2; i < 5; i++) {
-    ctx.beginPath();
-    ctx.moveTo(-w / 2, -h / 2 + i * geo.cell * 0.09);
-    ctx.lineTo(w / 2, -h / 2 + i * geo.cell * 0.09 + geo.cell * 0.12);
-    ctx.stroke();
-  }
-  ctx.restore();
-  // Spool flanges
-  ctx.fillStyle = '#e8c58c';
-  roundRect(ctx, -w * 0.62, -h / 2, w * 1.24, geo.cell * 0.08, 2);
-  ctx.fill();
-  roundRect(ctx, -w * 0.62, h / 2 - geo.cell * 0.08, w * 1.24, geo.cell * 0.08, 2);
-  ctx.fill();
-  ctx.restore();
-  // Loose thread curling away
-  ctx.strokeStyle = 'rgba(255,205,220,0.85)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(px + geo.cell * 0.14, py + bob + geo.cell * 0.12);
-  ctx.quadraticCurveTo(px + geo.cell * 0.34, py + bob + geo.cell * 0.2,
-    px + geo.cell * 0.3, py + bob + geo.cell * 0.34);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(126,36,64,0.55)';
+  ctx.lineWidth = 1.4;
+  footPath(ctx, geo.cell * 0.92, 1);
   ctx.stroke();
+  // Engraved inner print.
+  stampFoot(ctx, 0, geo.cell * 0.01, geo.cell * 0.6, 1, 0, 'rgba(126,36,64,0.35)');
+  // Rose gem set in the heel.
+  ctx.fillStyle = '#e2547a';
+  ctx.beginPath();
+  ctx.arc(0, geo.cell * 0.22, geo.cell * 0.055, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.arc(-geo.cell * 0.02, geo.cell * 0.2, geo.cell * 0.02, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawCoin(ctx, geo, coin, time) {
-  if (hashCell(coin.x * 13 + 5, coin.y * 17 + 3) > 0.22) drawStockingDesign(ctx, geo, coin, time);
-  else drawSilkSpool(ctx, geo, coin, time);
+  if (hashCell(coin.x * 13 + 5, coin.y * 17 + 3) > 0.22) drawFootDesign(ctx, geo, coin, time);
+  else drawFootCharm(ctx, geo, coin, time);
 }
 
+/** A golden footprint clasp, gem coloured to match its case door. */
 function drawKey(ctx, geo, key, time) {
-  // A golden clasp: ring, bar and a coloured gem matching its case door.
   const { px, py } = centre(geo, key.x, key.y);
   const bob = Math.sin(time * 2.6 + key.x) * geo.cell * 0.05;
   const color = DOOR_COLORS[key.color];
-  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.62);
+  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.66);
   glow.addColorStop(0, color.glow);
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(px - geo.cell * 0.7, py + bob - geo.cell * 0.7, geo.cell * 1.4, geo.cell * 1.4);
+  ctx.fillRect(px - geo.cell * 0.72, py + bob - geo.cell * 0.72, geo.cell * 1.44, geo.cell * 1.44);
   ctx.save();
   ctx.translate(px, py + bob);
-  ctx.rotate(-0.5);
-  ctx.strokeStyle = '#e8c58c';
-  ctx.lineWidth = geo.cell * 0.075;
-  ctx.beginPath();
-  ctx.arc(-geo.cell * 0.14, 0, geo.cell * 0.14, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = '#e8c58c';
-  roundRect(ctx, -geo.cell * 0.02, -geo.cell * 0.055, geo.cell * 0.36, geo.cell * 0.11, 3);
+  ctx.rotate(-0.35 + Math.sin(time * 2.2 + key.y) * 0.08);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = geo.cell * 0.09;
+  ctx.shadowOffsetY = geo.cell * 0.03;
+  footPath(ctx, geo.cell * 0.95, 1);
+  const gold = ctx.createLinearGradient(0, -geo.cell * 0.4, 0, geo.cell * 0.4);
+  gold.addColorStop(0, '#f7e7c8');
+  gold.addColorStop(0.5, '#e8c58c');
+  gold.addColorStop(1, '#bd8f4c');
+  ctx.fillStyle = gold;
   ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(90,55,20,0.6)';
+  ctx.lineWidth = 1.5;
+  footPath(ctx, geo.cell * 0.95, 1);
+  ctx.stroke();
+  stampFoot(ctx, 0, geo.cell * 0.01, geo.cell * 0.62, 1, 0, 'rgba(90,55,20,0.28)');
+  // Coloured gem in the heel, matching the door it opens.
   ctx.fillStyle = color.main;
   ctx.beginPath();
-  ctx.arc(geo.cell * 0.24, 0, geo.cell * 0.075, 0, Math.PI * 2);
+  ctx.arc(0, geo.cell * 0.23, geo.cell * 0.075, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.strokeStyle = 'rgba(253,243,247,0.8)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.beginPath();
-  ctx.arc(geo.cell * 0.215, -geo.cell * 0.025, geo.cell * 0.025, 0, Math.PI * 2);
+  ctx.arc(-geo.cell * 0.025, geo.cell * 0.205, geo.cell * 0.025, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
 function drawTrap(ctx, geo, trap) {
-  // A snag: jagged run lines where the silk has laddered.
+  // A snag: jagged run lines across a faded footprint.
   const { px, py } = centre(geo, trap.x, trap.y);
+  stampFoot(ctx, px, py, geo.cell * 0.8, 1, 0.15,
+    trap.sprung ? 'rgba(169,138,156,0.25)' : 'rgba(255,94,122,0.22)');
   ctx.save();
   ctx.translate(px, py);
   ctx.globalAlpha = trap.sprung ? 0.4 : 1;
@@ -439,8 +515,8 @@ function drawTrap(ctx, geo, trap) {
   ctx.restore();
 }
 
-/** Display stands at some junctions: a hanging stocking design on show. */
-function drawLanternPosts(ctx, state, geo, time) {
+/** Display stands at some junctions: a foot design on show under a glow. */
+function drawDisplayStands(ctx, state, geo, time) {
   for (const cell of state.level.cells) {
     const openings = DIRS.filter((dir) => !cell.walls[dir.wall]).length;
     if (openings < 3 || hashCell(cell.x * 3 + 1, cell.y * 5 + 2) < 0.5) continue;
@@ -452,31 +528,31 @@ function drawLanternPosts(ctx, state, geo, time) {
     glow.addColorStop(1, 'rgba(255,205,220,0)');
     ctx.fillStyle = glow;
     ctx.fillRect(px - geo.cell * 0.75, py - geo.cell * 0.75, geo.cell * 1.5, geo.cell * 1.5);
-    // Stand post and crossbar
-    ctx.strokeStyle = '#e8c58c';
+    ctx.strokeStyle = '#ecca96';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(px, py + geo.cell * 0.3);
-    ctx.lineTo(px, py - geo.cell * 0.22);
-    ctx.moveTo(px - geo.cell * 0.14, py - geo.cell * 0.22);
-    ctx.lineTo(px + geo.cell * 0.14, py - geo.cell * 0.22);
+    ctx.moveTo(px, py + geo.cell * 0.32);
+    ctx.lineTo(px, py - geo.cell * 0.24);
+    ctx.moveTo(px - geo.cell * 0.15, py - geo.cell * 0.24);
+    ctx.lineTo(px + geo.cell * 0.15, py - geo.cell * 0.24);
     ctx.stroke();
-    // Mini stocking hanging from the bar
-    const design = STOCKING_DESIGNS[Math.floor(hashCell(cell.x, cell.y) * STOCKING_DESIGNS.length) % STOCKING_DESIGNS.length];
+    const design = FOOT_DESIGNS[Math.floor(hashCell(cell.x, cell.y) * FOOT_DESIGNS.length) % FOOT_DESIGNS.length];
     ctx.save();
-    ctx.translate(px - geo.cell * 0.03, py - geo.cell * 0.02);
-    ctx.scale(0.8, 0.8);
-    stockingPath(ctx, geo.cell);
+    ctx.translate(px, py - geo.cell * 0.02);
+    ctx.scale(0.72, 0.72);
+    footPath(ctx, geo.cell, 1);
     ctx.fillStyle = design.body;
     ctx.fill();
-    ctx.fillStyle = design.band;
-    roundRect(ctx, -geo.cell * 0.11, -geo.cell * 0.36, geo.cell * 0.22, geo.cell * 0.09, 2);
-    ctx.fill();
+    patternFoot(ctx, geo.cell, design, 1);
+    ctx.strokeStyle = 'rgba(247,231,200,0.6)';
+    ctx.lineWidth = 1.4;
+    footPath(ctx, geo.cell, 1);
+    ctx.stroke();
     ctx.restore();
   }
 }
 
-/** The silk-bearer in a plum cloak, spool glowing in hand. */
+/** The collector in a plum cloak, golden foot charm glowing in hand. */
 function drawPlayer(ctx, state, geo, time) {
   const pos = playerPosition(state.player);
   let px = geo.originX + (pos.x + 0.5) * geo.cell;
@@ -492,14 +568,20 @@ function drawPlayer(ctx, state, geo, time) {
   const bob = walking ? Math.abs(Math.sin(time * 16)) * geo.cell * 0.045 : Math.sin(time * 2.2) * geo.cell * 0.015;
   const glow = ctx.createRadialGradient(px, py, 2, px, py, geo.cell * 2.5);
   glow.addColorStop(0, 'rgba(255,190,205,0.42)');
-  glow.addColorStop(0.5, 'rgba(232,197,140,0.16)');
-  glow.addColorStop(1, 'rgba(232,197,140,0)');
+  glow.addColorStop(0.5, 'rgba(236,202,150,0.16)');
+  glow.addColorStop(1, 'rgba(236,202,150,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(px - geo.cell * 2.6, py - geo.cell * 2.6, geo.cell * 5.2, geo.cell * 5.2);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.beginPath();
-  ctx.ellipse(px, py + geo.cell * 0.34, geo.cell * 0.24, geo.cell * 0.09, 0, 0, Math.PI * 2);
+  ctx.ellipse(px, py + geo.cell * 0.36, geo.cell * 0.24, geo.cell * 0.09, 0, 0, Math.PI * 2);
   ctx.fill();
+  // Fresh footprints underfoot, alternating as she walks.
+  const stepPhase = walking ? Math.sin(time * 16) : 0;
+  stampFoot(ctx, px - geo.cell * 0.13, py + geo.cell * 0.38 + stepPhase * geo.cell * 0.03,
+    geo.cell * 0.4, 1, -0.2, 'rgba(247,231,200,0.5)');
+  stampFoot(ctx, px + geo.cell * 0.13, py + geo.cell * 0.38 - stepPhase * geo.cell * 0.03,
+    geo.cell * 0.4, -1, 0.2, 'rgba(247,231,200,0.5)');
   const flip = state.player.facing === 'west' ? -1 : 1;
   ctx.save();
   ctx.translate(px, py - bob);
@@ -519,6 +601,9 @@ function drawPlayer(ctx, state, geo, time) {
   ctx.quadraticCurveTo(0, geo.cell * 0.4, -geo.cell * 0.16, geo.cell * 0.34);
   ctx.quadraticCurveTo(-geo.cell * 0.2, -geo.cell * 0.08, 0, -geo.cell * 0.34);
   ctx.fill();
+  // Footprint brooch on the cloak.
+  stampFoot(ctx, -geo.cell * 0.02, geo.cell * 0.16, geo.cell * 0.34, 1, 0.15,
+    'rgba(247,231,200,0.85)');
   // Hood and face
   ctx.fillStyle = '#4a1c38';
   ctx.beginPath();
@@ -536,7 +621,7 @@ function drawPlayer(ctx, state, geo, time) {
   ctx.fillStyle = PALETTE.gold;
   roundRect(ctx, -geo.cell * 0.13, -geo.cell * 0.1, geo.cell * 0.28, geo.cell * 0.09, 3);
   ctx.fill();
-  // Arm + glowing spool
+  // Arm + glowing golden foot charm on a chain.
   const swing = walking ? Math.sin(time * 16) * geo.cell * 0.04 : Math.sin(time * 2.2) * geo.cell * 0.02;
   ctx.strokeStyle = '#6d2a52';
   ctx.lineWidth = geo.cell * 0.09;
@@ -545,26 +630,25 @@ function drawPlayer(ctx, state, geo, time) {
   ctx.moveTo(geo.cell * 0.12, geo.cell * 0.02);
   ctx.lineTo(geo.cell * 0.34, geo.cell * 0.14 + swing);
   ctx.stroke();
-  const lx = geo.cell * 0.38;
-  const ly = geo.cell * 0.24 + swing;
-  ctx.strokeStyle = '#e8c58c';
+  const lx = geo.cell * 0.4;
+  const ly = geo.cell * 0.26 + swing;
+  ctx.strokeStyle = '#ecca96';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(geo.cell * 0.34, geo.cell * 0.14 + swing);
-  ctx.lineTo(lx, ly - geo.cell * 0.12);
+  ctx.lineTo(lx, ly - geo.cell * 0.16);
   ctx.stroke();
-  // Glowing silk spool in hand
-  ctx.fillStyle = '#e2547a';
-  roundRect(ctx, lx - geo.cell * 0.07, ly - geo.cell * 0.1, geo.cell * 0.14, geo.cell * 0.2, 3);
+  ctx.save();
+  ctx.translate(lx, ly);
+  ctx.rotate(0.3);
+  ctx.shadowColor = 'rgba(255,205,220,0.9)';
+  ctx.shadowBlur = geo.cell * 0.12;
+  footPath(ctx, geo.cell * 0.52, 1);
+  ctx.fillStyle = '#ecca96';
   ctx.fill();
-  ctx.fillStyle = '#e8c58c';
-  roundRect(ctx, lx - geo.cell * 0.1, ly - geo.cell * 0.14, geo.cell * 0.2, geo.cell * 0.05, 2);
-  ctx.fill();
-  roundRect(ctx, lx - geo.cell * 0.1, ly + geo.cell * 0.09, geo.cell * 0.2, geo.cell * 0.05, 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff3f7';
-  roundRect(ctx, lx - geo.cell * 0.03, ly - geo.cell * 0.06, geo.cell * 0.05, geo.cell * 0.12, 2);
-  ctx.fill();
+  ctx.shadowBlur = 0;
+  stampFoot(ctx, 0, 0, geo.cell * 0.34, 1, 0, 'rgba(126,36,64,0.45)');
+  ctx.restore();
   ctx.restore();
   return { px, py };
 }
@@ -612,27 +696,32 @@ export function drawScene(ctx, canvas, state, time) {
   backdrop.addColorStop(1, PALETTE.night);
   ctx.fillStyle = backdrop;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  // Soft boutique bokeh beyond the shelves
-  ctx.fillStyle = 'rgba(255,205,220,0.7)';
+  // Soft gallery bokeh beyond the shelves, a few drifting footprints among it.
   for (let i = 0; i < 70; i++) {
     const sx = hashCell(i, 77) * canvas.width;
     const sy = hashCell(31, i) * canvas.height;
     if (sx > geo.originX - 8 && sx < geo.originX + geo.width + 8
       && sy > geo.originY - 8 && sy < geo.originY + geo.height + 8) continue;
+    if (i % 9 === 0) {
+      stampFoot(ctx, sx, sy, 26, i % 18 === 0 ? -1 : 1, hashCell(i, 9) * 1.6 - 0.8,
+        'rgba(255,205,220,0.20)');
+      continue;
+    }
+    ctx.fillStyle = 'rgba(255,205,220,0.7)';
     ctx.globalAlpha = 0.25 + hashCell(i, i) * 0.6;
     ctx.beginPath(); ctx.arc(sx, sy, 1.5 + hashCell(i, 3) * 2.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // Boutique floor shadow + frame
+  // Gallery floor shadow + frame.
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   roundRect(ctx, geo.originX - 14, geo.originY - 10, geo.width + 28, geo.height + 28, 16);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(232,197,140,0.4)';
+  ctx.strokeStyle = 'rgba(236,202,150,0.42)';
   ctx.lineWidth = 2;
   roundRect(ctx, geo.originX - 14, geo.originY - 14, geo.width + 28, geo.height + 28, 16);
   ctx.stroke();
   drawFloor(ctx, state, geo);
-  drawLanternPosts(ctx, state, geo, time);
+  drawDisplayStands(ctx, state, geo, time);
   for (const trap of state.level.traps) drawTrap(ctx, geo, trap);
   for (const coin of state.level.coins) if (!coin.taken) drawCoin(ctx, geo, coin, time);
   for (const key of state.level.keys) if (!key.taken) drawKey(ctx, geo, key, time);
@@ -642,7 +731,6 @@ export function drawScene(ctx, canvas, state, time) {
   drawPlayer(ctx, state, geo, time);
   drawParticles(ctx, state, geo);
   drawFloatingTexts(ctx, state, geo);
-  // Gentle vignette
   const vignette = ctx.createRadialGradient(
     canvas.width / 2, canvas.height / 2, canvas.height * 0.42,
     canvas.width / 2, canvas.height / 2, canvas.height * 0.85,
