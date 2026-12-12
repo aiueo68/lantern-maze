@@ -162,18 +162,20 @@ function drawHedges(ctx, state, geo) {
     }
     ctx.stroke();
   };
-  strokeAll('rgba(0,0,0,0.5)', geo.cell * 0.36, geo.cell * 0.06);
-  strokeAll(PALETTE.hedge, geo.cell * 0.32, 0);
-  strokeAll(PALETTE.hedgeLight, geo.cell * 0.2, -geo.cell * 0.04);
-  strokeAll(PALETTE.hedgeTop, geo.cell * 0.045, -geo.cell * 0.1);
+  // Slim shelving: walls take ~1/6 of a cell so corridors read wide and
+  // open, with the carpet (not the wall) dominating each passage.
+  strokeAll('rgba(0,0,0,0.5)', geo.cell * 0.2, geo.cell * 0.035);
+  strokeAll(PALETTE.hedge, geo.cell * 0.17, 0);
+  strokeAll(PALETTE.hedgeLight, geo.cell * 0.1, -geo.cell * 0.022);
+  strokeAll(PALETTE.hedgeTop, geo.cell * 0.028, -geo.cell * 0.055);
   // Tiny golden footprints studded along the shelving, toes pointing onward.
   for (const [ax, ay, bx, by] of segments) {
     const seed = hashCell(Math.round(ax), Math.round(ay));
     if (seed < 0.42) continue;
     const mx = ax + (bx - ax) * seed;
-    const my = ay + (by - ay) * seed - geo.cell * 0.03;
+    const my = ay + (by - ay) * seed - geo.cell * 0.015;
     const along = Math.atan2(by - ay, bx - ax) + Math.PI / 2;
-    stampFoot(ctx, mx, my, geo.cell * 0.3, seed > 0.71 ? -1 : 1, along,
+    stampFoot(ctx, mx, my, geo.cell * 0.2, seed > 0.71 ? -1 : 1, along,
       seed > 0.68 ? 'rgba(247,231,200,0.9)' : 'rgba(226,84,122,0.85)');
   }
 }
