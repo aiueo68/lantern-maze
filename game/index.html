@@ -100,7 +100,8 @@
     gap: 10px;
     box-shadow: 0 24px 60px rgba(0,0,0,0.5);
   }
-  #game-title { font-size: 26px; white-space: nowrap; line-height: 1.05; color: #e8c58c; letter-spacing: 0.03em; }
+  #game-title { font-size: 30px; white-space: nowrap; line-height: 1.05; color: #e8c58c; letter-spacing: 0.06em; }
+  #game-title-en { font-size: 15px; white-space: nowrap; line-height: 1.2; color: #f7e7c8; letter-spacing: 0.34em; margin-top: 3px; }
   #game-subtitle { font-size: 14.5px; color: #dcb8cc; line-height: 1.45; margin-top: 4px; }
   #hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
   .hud-cell {
@@ -125,7 +126,7 @@
   #minimap-title { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.18em; color: #c39bb4; text-transform: uppercase; margin-bottom: 7px; }
   #minimap-percent { color: #e8c58c; letter-spacing: 0.05em; }
   #minimap-canvas { display: block; width: 100%; border-radius: 8px; }
-  #legend { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 13px; color: #eed9e4; }
+  #legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 12.5px; color: #eed9e4; }
   .legend-item { display: flex; align-items: center; gap: 8px; }
   .legend-swatch { width: 15px; height: 15px; border-radius: 4px; flex: none; }
   #controls { font-size: 13.5px; color: #c39bb4; line-height: 1.55; }
@@ -151,13 +152,14 @@
   <aside id="sidebar">
     <div>
       <div id="game-title">👣 恋足迷宫</div>
-      <div id="game-subtitle">Collect foot-shaped designs, fetch each golden footprint clasp to open its display case, dodge the snags, and reach the footprint archway before the gallery closes.</div>
+      <div id="game-title-en">FOOTPRINT MAZE</div>
+      <div id="game-subtitle">Collect 埃及脚 Egyptian, 罗马脚 Roman and 希腊脚 Greek foot types, open each display case with its golden clasp, dodge the snags, reach the archway before closing.</div>
     </div>
     <div id="hud-grid">
       <div class="hud-cell"><div class="hud-label">Level</div><div class="hud-value" id="hud-level">1</div></div>
       <div class="hud-cell"><div class="hud-label">Time left</div><div class="hud-value" id="hud-time">1:30</div></div>
       <div class="hud-cell"><div class="hud-label">Steps / par</div><div class="hud-value" id="hud-steps">0</div></div>
-      <div class="hud-cell"><div class="hud-label">Designs · Score</div><div class="hud-value" id="hud-coins">0</div></div>
+      <div class="hud-cell"><div class="hud-label">Foot types · Score</div><div class="hud-value" id="hud-coins">0</div></div>
     </div>
     <div id="keys-row"><span id="keys-empty">No footprint clasp yet — follow the coloured glow.</span></div>
     <div id="minimap-wrap">
@@ -167,7 +169,9 @@
     <div id="legend">
       <div class="legend-item"><span class="legend-swatch" style="background:#e2547a"></span>Footprint archway</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#d9a45b"></span>Footprint clasp &amp; its case</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#e8c58c;border-radius:50%"></span>Foot design (+2s, +50)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#c98a2d;border-radius:50%"></span>埃及脚 Egyptian (+2s)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#7e2440;border-radius:50%"></span>罗马脚 Roman (+2s)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#e8e2d0;border-radius:50%"></span>希腊脚 Greek (+2s)</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#b03a5b"></span>Snag (−5s)</div>
     </div>
     <div id="controls"><b>WASD / arrows</b> walk · <b>click</b> to glide there · <b>R</b> restart · <b>M</b> mute. Wrong turns cost time.</div>
