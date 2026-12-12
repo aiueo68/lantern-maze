@@ -57,8 +57,15 @@ function roundRect(ctx, x, y, w, h, r) {
  * Foot-sole silhouette as one path, centred on origin, toes up.
  * `s` is the cell size; the print spans roughly 0.42s wide, 0.78s tall.
  * `flip` mirrors left/right foot. Fill, stroke and clip all work on it.
+ * `toes` optionally overrides the five toe circles [x, y, r] (big toe
+ * first) so Egyptian / Roman / Greek foot types read at a glance.
  */
-function footPath(ctx, s, flip = 1) {
+const DEFAULT_TOES = [
+  [0.128, -0.315, 0.06], [0.052, -0.352, 0.047], [-0.022, -0.358, 0.042],
+  [-0.092, -0.342, 0.037], [-0.152, -0.308, 0.031],
+];
+
+function footPath(ctx, s, flip = 1, toes = DEFAULT_TOES) {
   const f = flip < 0 ? -1 : 1;
   ctx.beginPath();
   // Forefoot pad, leaning slightly toward the big-toe side.
@@ -66,10 +73,6 @@ function footPath(ctx, s, flip = 1) {
   // Heel pad.
   ctx.ellipse(-f * s * 0.008, s * 0.255, s * 0.105, s * 0.125, f * 0.06, 0, Math.PI * 2);
   // Five toes arcing over the forefoot, big toe on the inner side.
-  const toes = [
-    [0.128, -0.315, 0.06], [0.052, -0.352, 0.047], [-0.022, -0.358, 0.042],
-    [-0.092, -0.342, 0.037], [-0.152, -0.308, 0.031],
-  ];
   for (const [tx, ty, tr] of toes) {
     ctx.moveTo(f * tx * s + tr * s, ty * s);
     ctx.arc(f * tx * s, ty * s, tr * s, 0, Math.PI * 2);
@@ -297,18 +300,35 @@ function drawExitGate(ctx, state, geo, time) {
   }
 }
 
+// The three collectible foot types, told apart by toe lengths:
+// Egyptian 埃及脚 — toes step down like a staircase from the big toe;
+// Roman 罗马脚 — first three toes near-equal length, a level skyline;
+// Greek 希腊脚 — second toe longest, peaking above the big toe.
 const FOOT_DESIGNS = [
-  { body: '#26222e', band: '#ecca96', pattern: 'argyle', ink: 'rgba(247,231,200,0.92)' },
-  { body: '#7e2440', band: '#f7e7c8', pattern: 'dots', ink: 'rgba(253,243,247,0.92)' },
-  { body: '#ecca96', band: '#7e2440', pattern: 'lace', ink: 'rgba(126,36,64,0.8)' },
-  { body: '#3c2a4d', band: '#e2547a', pattern: 'dots', ink: 'rgba(255,205,220,0.92)' },
-  { body: '#8a3a68', band: '#f7e7c8', pattern: 'argyle', ink: 'rgba(253,243,247,0.9)' },
+  {
+    name: '埃及脚 Egyptian', body: '#c98a2d', band: '#1f6f6b', pattern: 'argyle',
+    ink: 'rgba(255,240,200,0.95)',
+    toes: [[0.128, -0.375, 0.062], [0.052, -0.338, 0.05], [-0.022, -0.302, 0.044],
+      [-0.092, -0.27, 0.038], [-0.152, -0.242, 0.032]],
+  },
+  {
+    name: '罗马脚 Roman', body: '#7e2440', band: '#f7e7c8', pattern: 'dots',
+    ink: 'rgba(253,243,247,0.95)',
+    toes: [[0.128, -0.358, 0.06], [0.052, -0.362, 0.05], [-0.022, -0.358, 0.045],
+      [-0.092, -0.316, 0.038], [-0.152, -0.28, 0.032]],
+  },
+  {
+    name: '希腊脚 Greek', body: '#e8e2d0', band: '#2b5ea7', pattern: 'lace',
+    ink: 'rgba(43,94,167,0.85)',
+    toes: [[0.128, -0.326, 0.06], [0.052, -0.388, 0.052], [-0.022, -0.346, 0.045],
+      [-0.092, -0.3, 0.038], [-0.152, -0.264, 0.032]],
+  },
 ];
 
 /** Pattern fill clipped inside a foot silhouette, origin-centred. */
 function patternFoot(ctx, s, design, flip) {
   ctx.save();
-  footPath(ctx, s, flip);
+  footPath(ctx, s, flip, design.toes);
   ctx.clip();
   ctx.fillStyle = design.ink;
   if (design.pattern === 'dots') {
@@ -372,22 +392,22 @@ function drawFootDesign(ctx, geo, coin, time) {
   ctx.shadowColor = 'rgba(0,0,0,0.45)';
   ctx.shadowBlur = geo.cell * 0.08;
   ctx.shadowOffsetY = geo.cell * 0.03;
-  footPath(ctx, geo.cell, flip);
+  footPath(ctx, geo.cell * 1.18, flip, design.toes);
   ctx.fillStyle = design.body;
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
-  patternFoot(ctx, geo.cell, design, flip);
+  patternFoot(ctx, geo.cell * 1.18, design, flip);
   // Heel band in the design's accent colour.
   ctx.save();
-  footPath(ctx, geo.cell, flip);
+  footPath(ctx, geo.cell * 1.18, flip, design.toes);
   ctx.clip();
   ctx.fillStyle = design.band;
   ctx.fillRect(-geo.cell * 0.24, geo.cell * 0.27, geo.cell * 0.48, geo.cell * 0.12);
   ctx.restore();
   ctx.strokeStyle = 'rgba(247,231,200,0.65)';
   ctx.lineWidth = 1.4;
-  footPath(ctx, geo.cell, flip);
+  footPath(ctx, geo.cell * 1.18, flip, design.toes);
   ctx.stroke();
   ctx.restore();
 }
@@ -540,13 +560,13 @@ function drawDisplayStands(ctx, state, geo, time) {
     ctx.save();
     ctx.translate(px, py - geo.cell * 0.02);
     ctx.scale(0.72, 0.72);
-    footPath(ctx, geo.cell, 1);
+    footPath(ctx, geo.cell, 1, design.toes);
     ctx.fillStyle = design.body;
     ctx.fill();
     patternFoot(ctx, geo.cell, design, 1);
     ctx.strokeStyle = 'rgba(247,231,200,0.6)';
     ctx.lineWidth = 1.4;
-    footPath(ctx, geo.cell, 1);
+    footPath(ctx, geo.cell, 1, design.toes);
     ctx.stroke();
     ctx.restore();
   }
