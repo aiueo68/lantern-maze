@@ -1,6 +1,6 @@
-// minimap.js — the boutique map in the sidebar. It starts as blank plum
-// shadow and fills in cell by cell as the silk-bearer <redacted>: explored
-// paths in warm plum, shelving in champagne, the rose archway, clasps and
+// minimap.js — the gallery map in the sidebar. It starts as blank plum
+// shadow and fills in cell by cell as the collector <redacted>: explored
+// paths in warm plum, shelving in champagne, the rose archway, footprint clasps and
 // case doors once seen, and a rose dot for the player.
 
 import { cellKey } from './maze.js';
