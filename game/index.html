@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>恋足迷宫 Footprint Maze — a foot-shaped gallery maze game</title>
+<title>Footprint Maze 恋足迷宫 — a foot-shaped gallery maze game</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -100,8 +100,8 @@
     gap: 10px;
     box-shadow: 0 24px 60px rgba(0,0,0,0.5);
   }
-  #game-title { font-size: 30px; white-space: nowrap; line-height: 1.05; color: #e8c58c; letter-spacing: 0.06em; }
-  #game-title-en { font-size: 15px; white-space: nowrap; line-height: 1.2; color: #f7e7c8; letter-spacing: 0.34em; margin-top: 3px; }
+  #game-title { font-size: 22.5px; white-space: nowrap; line-height: 1.05; color: #e8c58c; letter-spacing: 0.05em; }
+  #game-title-zh { font-size: 15px; white-space: nowrap; line-height: 1.2; color: #f7e7c8; letter-spacing: 0.55em; margin-top: 3px; }
   #game-subtitle { font-size: 14.5px; color: #dcb8cc; line-height: 1.45; margin-top: 4px; }
   #hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
   .hud-cell {
@@ -151,9 +151,9 @@
   </div>
   <aside id="sidebar">
     <div>
-      <div id="game-title">👣 恋足迷宫</div>
-      <div id="game-title-en">FOOTPRINT MAZE</div>
-      <div id="game-subtitle">Collect 埃及脚 Egyptian, 罗马脚 Roman and 希腊脚 Greek foot types, open each display case with its golden clasp, dodge the snags, reach the archway before closing.</div>
+      <div id="game-title">👣 FOOTPRINT MAZE</div>
+      <div id="game-title-zh">恋足迷宫</div>
+      <div id="game-subtitle">Collect Egyptian, Roman and Greek foot types, open each display case with its golden clasp, dodge the snags and the drifting stink cloud, reach the archway before closing.</div>
     </div>
     <div id="hud-grid">
       <div class="hud-cell"><div class="hud-label">Level</div><div class="hud-value" id="hud-level">1</div></div>
@@ -169,10 +169,11 @@
     <div id="legend">
       <div class="legend-item"><span class="legend-swatch" style="background:#e2547a"></span>Footprint archway</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#d9a45b"></span>Footprint clasp &amp; its case</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#c98a2d;border-radius:50%"></span>埃及脚 Egyptian (+2s)</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#7e2440;border-radius:50%"></span>罗马脚 Roman (+2s)</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#e8e2d0;border-radius:50%"></span>希腊脚 Greek (+2s)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#c98a2d;border-radius:50%"></span>Egyptian foot (+2s)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#7e2440;border-radius:50%"></span>Roman foot (+2s)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#e8e2d0;border-radius:50%"></span>Greek foot (+2s)</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#b03a5b"></span>Snag (−5s)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#7ac44a;border-radius:50%"></span>Stink cloud (−5s)</div>
     </div>
     <div id="controls"><b>WASD / arrows</b> walk · <b>click</b> to glide there · <b>R</b> restart · <b>M</b> mute. Wrong turns cost time.</div>
     <div id="sidebar-buttons">
