@@ -1,25 +1,27 @@
-// render.js — draws the night garden: stone paths, hedge walls, lantern
-// glow, coloured doors, the glowing red exit gate, coins, keys, thorn traps
-// and the hooded lantern-bearer. Explored ground is warm and lit; the rest
-// of the maze waits in blue dusk so the whole maze always reads at a glance.
+// render.js — draws the Silk Maze boutique: plum carpet with polka dots,
+// display-shelf walls trimmed in champagne gold with argyle diamonds,
+// golden clasps, glass case doors, silk spools and patterned stocking
+// designs to collect, snag traps, the glowing boutique archway and the
+// silk-bearer. Explored ground is warm and lit; the rest waits in deep
+// plum shadow so the whole maze always reads at a glance.
 
 import { DIRS, cellKey } from './maze.js';
 import { DOOR_COLORS } from './levels.js';
 import { playerPosition } from './player.js';
 
 export const PALETTE = {
-  night: '#0a0f24',
-  floorLit: '#33406e',
-  floorLitAlt: '#2c3862',
-  floorDark: '#161d38',
-  floorDarkAlt: '#131a31',
-  hedge: '#0e4d3a',
-  hedgeLight: '#1d7a58',
-  hedgeTop: '#35a878',
-  gold: '#f5c451',
-  exitRed: '#e63b2e',
-  exitDark: '#8f1d14',
-  ink: '#eef1ff',
+  night: '#170a16',
+  floorLit: '#4c2747',
+  floorLitAlt: '#432140',
+  floorDark: '#251224',
+  floorDarkAlt: '#200f1f',
+  hedge: '#2e1428',
+  hedgeLight: '#5f2c4e',
+  hedgeTop: '#e8c58c',
+  gold: '#e8c58c',
+  exitRed: '#e2547a',
+  exitDark: '#7e2440',
+  ink: '#fdf3f7',
 };
 
 export function mazeGeometry(canvas, level) {
@@ -60,29 +62,40 @@ function drawFloor(ctx, state, geo) {
       ctx.fillStyle = lit ? (alt ? PALETTE.floorLit : PALETTE.floorLitAlt)
         : (alt ? PALETTE.floorDark : PALETTE.floorDarkAlt);
       ctx.fillRect(geo.originX + x * geo.cell, geo.originY + y * geo.cell, geo.cell, geo.cell);
-      if (hashCell(x, y) > 0.72) {
-        ctx.fillStyle = lit ? 'rgba(245,196,81,0.10)' : 'rgba(160,180,255,0.06)';
-        const { px, py } = centre(geo, x, y);
+      // Polka-dot carpet motif, echoing dotted hosiery.
+      const { px, py } = centre(geo, x, y);
+      ctx.fillStyle = lit ? 'rgba(247,231,200,0.16)' : 'rgba(220,184,204,0.07)';
+      for (const [ox, oy] of [[-0.24, -0.24], [0.24, 0.24]]) {
         ctx.beginPath();
-        ctx.arc(px + (hashCell(y, x) - 0.5) * geo.cell * 0.5, py + (hashCell(x + 9, y) - 0.5) * geo.cell * 0.5, geo.cell * 0.07, 0, Math.PI * 2);
+        ctx.arc(px + ox * geo.cell, py + oy * geo.cell, geo.cell * 0.045, 0, Math.PI * 2);
         ctx.fill();
+      }
+      if (hashCell(x, y) > 0.8) {
+        // Occasional argyle diamond woven into the carpet.
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = lit ? 'rgba(226,84,122,0.28)' : 'rgba(226,84,122,0.12)';
+        const d = geo.cell * 0.11;
+        ctx.fillRect(-d / 2, -d / 2, d, d);
+        ctx.restore();
       }
     }
   }
   const start = centre(geo, level.start.x, level.start.y);
-  ctx.strokeStyle = 'rgba(245,196,81,0.65)';
+  ctx.strokeStyle = 'rgba(232,197,140,0.7)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(start.px, start.py, geo.cell * 0.34, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = 'rgba(245,196,81,0.9)';
+  ctx.fillStyle = 'rgba(247,231,200,0.95)';
   ctx.font = `700 ${Math.max(8, geo.cell * 0.2)}px Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('START', start.px, start.py);
 }
 
-/** Hedge walls: thick rounded strokes with a lit top edge and leaf speckle. */
+/** Display-shelf walls: plum shelving, champagne trim, argyle diamonds. */
 function drawHedges(ctx, state, geo) {
   const { level } = state;
   const segments = [];
@@ -105,21 +118,27 @@ function drawHedges(ctx, state, geo) {
     }
     ctx.stroke();
   };
-  strokeAll('rgba(0,0,0,0.45)', geo.cell * 0.34, geo.cell * 0.06);
-  strokeAll(PALETTE.hedge, geo.cell * 0.3, 0);
-  strokeAll(PALETTE.hedgeLight, geo.cell * 0.19, -geo.cell * 0.035);
-  strokeAll(PALETTE.hedgeTop, geo.cell * 0.07, -geo.cell * 0.085);
-  ctx.fillStyle = 'rgba(120,230,180,0.5)';
+  strokeAll('rgba(0,0,0,0.5)', geo.cell * 0.36, geo.cell * 0.06);
+  strokeAll(PALETTE.hedge, geo.cell * 0.32, 0);
+  strokeAll(PALETTE.hedgeLight, geo.cell * 0.2, -geo.cell * 0.04);
+  strokeAll(PALETTE.hedgeTop, geo.cell * 0.045, -geo.cell * 0.1);
+  // Argyle diamonds studded along the shelving, alternating rose and cream.
   for (const [ax, ay, bx, by] of segments) {
     const seed = hashCell(Math.round(ax), Math.round(ay));
-    if (seed < 0.45) continue;
-    ctx.beginPath();
-    ctx.arc(ax + (bx - ax) * seed, ay + (by - ay) * seed - geo.cell * 0.07, geo.cell * 0.045, 0, Math.PI * 2);
-    ctx.fill();
+    if (seed < 0.35) continue;
+    const mx = ax + (bx - ax) * seed;
+    const my = ay + (by - ay) * seed - geo.cell * 0.02;
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = seed > 0.68 ? 'rgba(247,231,200,0.85)' : 'rgba(226,84,122,0.8)';
+    const d = geo.cell * 0.09;
+    ctx.fillRect(-d / 2, -d / 2, d, d);
+    ctx.restore();
   }
 }
 
-/** A coloured locked door barring one corridor, with its keyhole plate. */
+/** A coloured display-case door barring one corridor, clasp plate centre. */
 function drawDoor(ctx, state, geo, door, time) {
   const a = centre(geo, door.a.x, door.a.y);
   const b = centre(geo, door.b.x, door.b.y);
@@ -138,7 +157,7 @@ function drawDoor(ctx, state, geo, door, time) {
   ctx.fillStyle = glow;
   ctx.fillRect(-geo.cell, -geo.cell, geo.cell * 2, geo.cell * 2);
   if (door.open) {
-    // Both leaves swung wide against the hedge, bright edges showing.
+    // Both glass leaves swung wide against the shelving, bright edges showing.
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.translate(0, side * span / 2);
@@ -165,7 +184,7 @@ function drawDoor(ctx, state, geo, door, time) {
     ctx.fill();
   }
   const pulse = 1 + Math.sin(time * 3 + door.color) * 0.08;
-  ctx.fillStyle = '#10162e';
+  ctx.fillStyle = '#2a1226';
   ctx.beginPath();
   ctx.arc(0, 0, geo.cell * 0.13 * pulse, 0, Math.PI * 2);
   ctx.fill();
@@ -177,67 +196,188 @@ function drawDoor(ctx, state, geo, door, time) {
   ctx.restore();
 }
 
-/** The exit: a glowing vermilion garden gate with a hanging EXIT sign. */
+/** The exit: a glowing boutique archway with a hanging EXIT sign. */
 function drawExitGate(ctx, state, geo, time) {
   const { px, py } = centre(geo, state.level.exit.x, state.level.exit.y);
   const s = geo.cell;
   const pulse = 0.75 + Math.sin(time * 2.4) * 0.25;
-  const glow = ctx.createRadialGradient(px, py, 2, px, py, s * 1.7);
-  glow.addColorStop(0, `rgba(255,90,60,${0.5 * pulse})`);
-  glow.addColorStop(0.55, `rgba(230,59,46,${0.22 * pulse})`);
-  glow.addColorStop(1, 'rgba(230,59,46,0)');
+  const glow = ctx.createRadialGradient(px, py, 2, px, py, s * 1.8);
+  glow.addColorStop(0, `rgba(255,150,180,${0.55 * pulse})`);
+  glow.addColorStop(0.55, `rgba(226,84,122,${0.25 * pulse})`);
+  glow.addColorStop(1, 'rgba(226,84,122,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(px - s * 1.8, py - s * 1.8, s * 3.6, s * 3.6);
+  ctx.fillRect(px - s * 1.9, py - s * 1.9, s * 3.8, s * 3.8);
+  // Pillars
   ctx.fillStyle = PALETTE.exitDark;
-  roundRect(ctx, px - s * 0.42, py - s * 0.3, s * 0.14, s * 0.78, 3);
+  roundRect(ctx, px - s * 0.44, py - s * 0.18, s * 0.15, s * 0.66, 3);
   ctx.fill();
-  roundRect(ctx, px + s * 0.28, py - s * 0.3, s * 0.14, s * 0.78, 3);
+  roundRect(ctx, px + s * 0.29, py - s * 0.18, s * 0.15, s * 0.66, 3);
   ctx.fill();
-  ctx.fillStyle = PALETTE.exitRed;
-  roundRect(ctx, px - s * 0.52, py - s * 0.46, s * 1.04, s * 0.15, 4);
+  ctx.fillStyle = PALETTE.gold;
+  roundRect(ctx, px - s * 0.46, py - s * 0.24, s * 0.19, s * 0.09, 3);
   ctx.fill();
-  roundRect(ctx, px - s * 0.42, py - s * 0.24, s * 0.84, s * 0.1, 3);
+  roundRect(ctx, px + s * 0.27, py - s * 0.24, s * 0.19, s * 0.09, 3);
   ctx.fill();
-  ctx.fillStyle = '#ffd9a0';
-  roundRect(ctx, px - s * 0.2, py - s * 0.13, s * 0.4, s * 0.2, 3);
+  // Arch curve
+  ctx.strokeStyle = PALETTE.exitRed;
+  ctx.lineWidth = s * 0.13;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(px, py - s * 0.16, s * 0.37, Math.PI, 0);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(247,231,200,0.9)';
+  ctx.lineWidth = s * 0.035;
+  ctx.beginPath();
+  ctx.arc(px, py - s * 0.16, s * 0.37, Math.PI, 0);
+  ctx.stroke();
+  // Hanging sign
+  ctx.fillStyle = '#fdf3f7';
+  roundRect(ctx, px - s * 0.21, py - s * 0.14, s * 0.42, s * 0.21, 3);
   ctx.fill();
   ctx.fillStyle = PALETTE.exitDark;
   ctx.font = `800 ${Math.max(8, s * 0.15)}px Georgia, serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXIT', px, py - s * 0.02);
+  ctx.fillText('EXIT', px, py - s * 0.03);
+  // Sparkles drifting through the arch
   for (let i = 0; i < 5; i++) {
     const angle = time * 1.4 + (i * Math.PI * 2) / 5;
-    ctx.fillStyle = 'rgba(255,190,90,0.85)';
+    ctx.fillStyle = 'rgba(255,205,220,0.9)';
     ctx.beginPath();
-    ctx.arc(px + Math.cos(angle) * s * 0.42, py + s * 0.12 + Math.sin(angle) * s * 0.3, s * 0.035, 0, Math.PI * 2);
+    ctx.arc(px + Math.cos(angle) * s * 0.34, py + s * 0.16 + Math.sin(angle) * s * 0.26, s * 0.035, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
-function drawCoin(ctx, geo, coin, time) {
+/** Flat fashion-icon stocking silhouette, centred on origin, cell-scaled. */
+function stockingPath(ctx, s) {
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.1, -s * 0.32);
+  ctx.lineTo(s * 0.1, -s * 0.32);
+  ctx.lineTo(s * 0.1, s * 0.1);
+  ctx.quadraticCurveTo(s * 0.1, s * 0.2, s * 0.2, s * 0.2);
+  ctx.lineTo(s * 0.27, s * 0.2);
+  ctx.quadraticCurveTo(s * 0.34, s * 0.2, s * 0.34, s * 0.27);
+  ctx.quadraticCurveTo(s * 0.34, s * 0.34, s * 0.26, s * 0.34);
+  ctx.lineTo(-s * 0.02, s * 0.34);
+  ctx.quadraticCurveTo(-s * 0.1, s * 0.34, -s * 0.1, s * 0.24);
+  ctx.closePath();
+}
+
+const STOCKING_DESIGNS = [
+  { body: '#26222e', band: '#e8c58c', pattern: 'argyle', ink: 'rgba(247,231,200,0.9)' },
+  { body: '#7e2440', band: '#f7e7c8', pattern: 'dots', ink: 'rgba(253,243,247,0.9)' },
+  { body: '#e8c58c', band: '#7e2440', pattern: 'dots', ink: 'rgba(126,36,64,0.75)' },
+  { body: '#3c2a4d', band: '#e2547a', pattern: 'argyle', ink: 'rgba(255,205,220,0.9)' },
+];
+
+function drawStockingDesign(ctx, geo, coin, time) {
   const { px, py } = centre(geo, coin.x, coin.y);
-  const squash = Math.abs(Math.cos(time * 3.2 + coin.x * 1.7 + coin.y));
+  const bob = Math.sin(time * 2.8 + coin.x * 1.3 + coin.y) * geo.cell * 0.04;
+  const design = STOCKING_DESIGNS[Math.floor(hashCell(coin.x * 7, coin.y * 11) * STOCKING_DESIGNS.length) % STOCKING_DESIGNS.length];
+  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.55);
+  glow.addColorStop(0, 'rgba(232,197,140,0.35)');
+  glow.addColorStop(1, 'rgba(232,197,140,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(px - geo.cell * 0.6, py + bob - geo.cell * 0.6, geo.cell * 1.2, geo.cell * 1.2);
   ctx.save();
-  ctx.translate(px, py);
-  ctx.scale(0.55 + squash * 0.45, 1);
-  ctx.fillStyle = '#c98f1b';
-  ctx.beginPath();
-  ctx.arc(0, geo.cell * 0.03, geo.cell * 0.17, 0, Math.PI * 2);
+  ctx.translate(px - geo.cell * 0.09, py + bob);
+  ctx.scale(1.18, 1.18);
+  ctx.rotate(Math.sin(time * 1.8 + coin.x) * 0.06);
+  stockingPath(ctx, geo.cell);
+  ctx.fillStyle = design.body;
   ctx.fill();
-  ctx.fillStyle = PALETTE.gold;
-  ctx.beginPath();
-  ctx.arc(0, 0, geo.cell * 0.17, 0, Math.PI * 2);
+  ctx.save();
+  stockingPath(ctx, geo.cell);
+  ctx.clip();
+  ctx.fillStyle = design.ink;
+  if (design.pattern === 'dots') {
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 2; c++) {
+        ctx.beginPath();
+        ctx.arc((c - 0.5) * geo.cell * 0.11 + (r % 2) * geo.cell * 0.05,
+          -geo.cell * 0.16 + r * geo.cell * 0.13, geo.cell * 0.028, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else {
+    for (let r = 0; r < 3; r++) {
+      ctx.save();
+      ctx.translate(0, -geo.cell * 0.13 + r * geo.cell * 0.16);
+      ctx.rotate(Math.PI / 4);
+      const d = geo.cell * 0.085;
+      ctx.fillRect(-d / 2, -d / 2, d, d);
+      ctx.restore();
+    }
+  }
+  // Silk sheen stripe down the leg
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(-geo.cell * 0.055, -geo.cell * 0.32, geo.cell * 0.035, geo.cell * 0.66);
+  ctx.restore();
+  // Lace top band
+  ctx.fillStyle = design.band;
+  roundRect(ctx, -geo.cell * 0.11, -geo.cell * 0.36, geo.cell * 0.22, geo.cell * 0.09, 2);
   ctx.fill();
-  ctx.strokeStyle = '#fff0bd';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, 0, geo.cell * 0.11, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(247,231,200,0.55)';
+  ctx.lineWidth = 1.2;
+  stockingPath(ctx, geo.cell);
   ctx.stroke();
   ctx.restore();
 }
 
+function drawSilkSpool(ctx, geo, coin, time) {
+  const { px, py } = centre(geo, coin.x, coin.y);
+  const bob = Math.sin(time * 3 + coin.x + coin.y * 1.7) * geo.cell * 0.035;
+  const glow = ctx.createRadialGradient(px, py + bob, 1, px, py + bob, geo.cell * 0.5);
+  glow.addColorStop(0, 'rgba(255,205,220,0.4)');
+  glow.addColorStop(1, 'rgba(255,205,220,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(px - geo.cell * 0.55, py + bob - geo.cell * 0.55, geo.cell * 1.1, geo.cell * 1.1);
+  ctx.save();
+  ctx.translate(px, py + bob);
+  ctx.rotate(0.35);
+  const w = geo.cell * 0.3;
+  const h = geo.cell * 0.42;
+  // Thread body with diagonal wraps
+  ctx.fillStyle = '#e2547a';
+  roundRect(ctx, -w / 2, -h / 2 + geo.cell * 0.05, w, h - geo.cell * 0.1, 3);
+  ctx.fill();
+  ctx.save();
+  roundRect(ctx, -w / 2, -h / 2 + geo.cell * 0.05, w, h - geo.cell * 0.1, 3);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(253,243,247,0.55)';
+  ctx.lineWidth = geo.cell * 0.03;
+  for (let i = -2; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -h / 2 + i * geo.cell * 0.09);
+    ctx.lineTo(w / 2, -h / 2 + i * geo.cell * 0.09 + geo.cell * 0.12);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Spool flanges
+  ctx.fillStyle = '#e8c58c';
+  roundRect(ctx, -w * 0.62, -h / 2, w * 1.24, geo.cell * 0.08, 2);
+  ctx.fill();
+  roundRect(ctx, -w * 0.62, h / 2 - geo.cell * 0.08, w * 1.24, geo.cell * 0.08, 2);
+  ctx.fill();
+  ctx.restore();
+  // Loose thread curling away
+  ctx.strokeStyle = 'rgba(255,205,220,0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(px + geo.cell * 0.14, py + bob + geo.cell * 0.12);
+  ctx.quadraticCurveTo(px + geo.cell * 0.34, py + bob + geo.cell * 0.2,
+    px + geo.cell * 0.3, py + bob + geo.cell * 0.34);
+  ctx.stroke();
+}
+
+function drawCoin(ctx, geo, coin, time) {
+  if (hashCell(coin.x * 13 + 5, coin.y * 17 + 3) > 0.22) drawStockingDesign(ctx, geo, coin, time);
+  else drawSilkSpool(ctx, geo, coin, time);
+}
+
 function drawKey(ctx, geo, key, time) {
+  // A golden clasp: ring, bar and a coloured gem matching its case door.
   const { px, py } = centre(geo, key.x, key.y);
   const bob = Math.sin(time * 2.6 + key.x) * geo.cell * 0.05;
   const color = DOOR_COLORS[key.color];
@@ -248,78 +388,95 @@ function drawKey(ctx, geo, key, time) {
   ctx.fillRect(px - geo.cell * 0.7, py + bob - geo.cell * 0.7, geo.cell * 1.4, geo.cell * 1.4);
   ctx.save();
   ctx.translate(px, py + bob);
-  ctx.rotate(-0.6);
-  ctx.strokeStyle = color.main;
-  ctx.lineWidth = geo.cell * 0.09;
+  ctx.rotate(-0.5);
+  ctx.strokeStyle = '#e8c58c';
+  ctx.lineWidth = geo.cell * 0.075;
   ctx.beginPath();
-  ctx.arc(-geo.cell * 0.13, 0, geo.cell * 0.13, 0, Math.PI * 2);
+  ctx.arc(-geo.cell * 0.14, 0, geo.cell * 0.14, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.fillStyle = '#e8c58c';
+  roundRect(ctx, -geo.cell * 0.02, -geo.cell * 0.055, geo.cell * 0.36, geo.cell * 0.11, 3);
+  ctx.fill();
+  ctx.fillStyle = color.main;
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(geo.cell * 0.3, 0);
-  ctx.stroke();
-  ctx.lineWidth = geo.cell * 0.07;
+  ctx.arc(geo.cell * 0.24, 0, geo.cell * 0.075, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.beginPath();
-  ctx.moveTo(geo.cell * 0.2, 0);
-  ctx.lineTo(geo.cell * 0.2, geo.cell * 0.12);
-  ctx.moveTo(geo.cell * 0.3, 0);
-  ctx.lineTo(geo.cell * 0.3, geo.cell * 0.15);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawTrap(ctx, geo, trap) {
-  const { px, py } = centre(geo, trap.x, trap.y);
-  ctx.save();
-  ctx.translate(px, py);
-  ctx.globalAlpha = trap.sprung ? 0.4 : 1;
-  ctx.fillStyle = trap.sprung ? '#4a4360' : '#7c3aed';
-  for (let i = -1; i <= 1; i++) {
-    ctx.beginPath();
-    ctx.moveTo(i * geo.cell * 0.18 - geo.cell * 0.09, geo.cell * 0.2);
-    ctx.lineTo(i * geo.cell * 0.18, -geo.cell * (i === 0 ? 0.3 : 0.2));
-    ctx.lineTo(i * geo.cell * 0.18 + geo.cell * 0.09, geo.cell * 0.2);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.fillStyle = trap.sprung ? '#6b6484' : '#c4b5fd';
-  ctx.beginPath();
-  ctx.arc(0, -geo.cell * 0.3, geo.cell * 0.045, 0, Math.PI * 2);
+  ctx.arc(geo.cell * 0.215, -geo.cell * 0.025, geo.cell * 0.025, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
-/** Paper lanterns on posts at some junctions, purely for atmosphere. */
+function drawTrap(ctx, geo, trap) {
+  // A snag: jagged run lines where the silk has laddered.
+  const { px, py } = centre(geo, trap.x, trap.y);
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.globalAlpha = trap.sprung ? 0.4 : 1;
+  ctx.strokeStyle = trap.sprung ? '#8a6a7c' : '#ff5e7a';
+  ctx.lineWidth = Math.max(2, geo.cell * 0.05);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const off of [-0.16, 0, 0.16]) {
+    ctx.beginPath();
+    const x = off * geo.cell;
+    ctx.moveTo(x, -geo.cell * 0.3);
+    ctx.lineTo(x + geo.cell * 0.09, -geo.cell * 0.12);
+    ctx.lineTo(x - geo.cell * 0.07, geo.cell * 0.04);
+    ctx.lineTo(x + geo.cell * 0.08, geo.cell * 0.2);
+    ctx.lineTo(x - geo.cell * 0.03, geo.cell * 0.32);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = trap.sprung ? '#a98a9c' : '#ffd0da';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-geo.cell * 0.26, -geo.cell * 0.3);
+  ctx.lineTo(geo.cell * 0.26, -geo.cell * 0.3);
+  ctx.moveTo(-geo.cell * 0.26, geo.cell * 0.32);
+  ctx.lineTo(geo.cell * 0.26, geo.cell * 0.32);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Display stands at some junctions: a hanging stocking design on show. */
 function drawLanternPosts(ctx, state, geo, time) {
   for (const cell of state.level.cells) {
     const openings = DIRS.filter((dir) => !cell.walls[dir.wall]).length;
-    if (openings < 3 || hashCell(cell.x * 3 + 1, cell.y * 5 + 2) < 0.55) continue;
-    const px = geo.originX + cell.x * geo.cell + geo.cell * 0.16;
-    const py = geo.originY + cell.y * geo.cell + geo.cell * 0.16;
-    const flicker = 0.8 + Math.sin(time * 5 + cell.x * 2 + cell.y) * 0.2;
-    const glow = ctx.createRadialGradient(px, py, 1, px, py, geo.cell * 0.75);
-    glow.addColorStop(0, `rgba(255,190,90,${0.4 * flicker})`);
-    glow.addColorStop(1, 'rgba(255,190,90,0)');
+    if (openings < 3 || hashCell(cell.x * 3 + 1, cell.y * 5 + 2) < 0.5) continue;
+    const px = geo.originX + cell.x * geo.cell + geo.cell * 0.18;
+    const py = geo.originY + cell.y * geo.cell + geo.cell * 0.2;
+    const flicker = 0.8 + Math.sin(time * 3 + cell.x * 2 + cell.y) * 0.2;
+    const glow = ctx.createRadialGradient(px, py, 1, px, py, geo.cell * 0.7);
+    glow.addColorStop(0, `rgba(255,205,220,${0.32 * flicker})`);
+    glow.addColorStop(1, 'rgba(255,205,220,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(px - geo.cell * 0.8, py - geo.cell * 0.8, geo.cell * 1.6, geo.cell * 1.6);
-    ctx.strokeStyle = '#2a1f14';
+    ctx.fillRect(px - geo.cell * 0.75, py - geo.cell * 0.75, geo.cell * 1.5, geo.cell * 1.5);
+    // Stand post and crossbar
+    ctx.strokeStyle = '#e8c58c';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(px, py + geo.cell * 0.2);
-    ctx.lineTo(px, py - geo.cell * 0.08);
+    ctx.moveTo(px, py + geo.cell * 0.3);
+    ctx.lineTo(px, py - geo.cell * 0.22);
+    ctx.moveTo(px - geo.cell * 0.14, py - geo.cell * 0.22);
+    ctx.lineTo(px + geo.cell * 0.14, py - geo.cell * 0.22);
     ctx.stroke();
-    ctx.fillStyle = '#ffb347';
-    ctx.beginPath();
-    ctx.ellipse(px, py - geo.cell * 0.14, geo.cell * 0.09, geo.cell * 0.12, 0, 0, Math.PI * 2);
+    // Mini stocking hanging from the bar
+    const design = STOCKING_DESIGNS[Math.floor(hashCell(cell.x, cell.y) * STOCKING_DESIGNS.length) % STOCKING_DESIGNS.length];
+    ctx.save();
+    ctx.translate(px - geo.cell * 0.03, py - geo.cell * 0.02);
+    ctx.scale(0.8, 0.8);
+    stockingPath(ctx, geo.cell);
+    ctx.fillStyle = design.body;
     ctx.fill();
-    ctx.fillStyle = '#ffe3ae';
-    ctx.beginPath();
-    ctx.ellipse(px, py - geo.cell * 0.14, geo.cell * 0.045, geo.cell * 0.07, 0, 0, Math.PI * 2);
+    ctx.fillStyle = design.band;
+    roundRect(ctx, -geo.cell * 0.11, -geo.cell * 0.36, geo.cell * 0.22, geo.cell * 0.09, 2);
     ctx.fill();
+    ctx.restore();
   }
 }
 
-/** The hooded lantern-bearer, with a warm pool of light around them. */
+/** The silk-bearer in a plum cloak, spool glowing in hand. */
 function drawPlayer(ctx, state, geo, time) {
   const pos = playerPosition(state.player);
   let px = geo.originX + (pos.x + 0.5) * geo.cell;
@@ -334,9 +491,9 @@ function drawPlayer(ctx, state, geo, time) {
   const walking = state.player.tween < 1;
   const bob = walking ? Math.abs(Math.sin(time * 16)) * geo.cell * 0.045 : Math.sin(time * 2.2) * geo.cell * 0.015;
   const glow = ctx.createRadialGradient(px, py, 2, px, py, geo.cell * 2.5);
-  glow.addColorStop(0, 'rgba(255,196,92,0.42)');
-  glow.addColorStop(0.5, 'rgba(255,170,70,0.16)');
-  glow.addColorStop(1, 'rgba(255,170,70,0)');
+  glow.addColorStop(0, 'rgba(255,190,205,0.42)');
+  glow.addColorStop(0.5, 'rgba(232,197,140,0.16)');
+  glow.addColorStop(1, 'rgba(232,197,140,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(px - geo.cell * 2.6, py - geo.cell * 2.6, geo.cell * 5.2, geo.cell * 5.2);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -348,14 +505,14 @@ function drawPlayer(ctx, state, geo, time) {
   ctx.translate(px, py - bob);
   ctx.scale(flip, 1);
   // Cloak
-  ctx.fillStyle = '#274690';
+  ctx.fillStyle = '#6d2a52';
   ctx.beginPath();
   ctx.moveTo(0, -geo.cell * 0.34);
   ctx.quadraticCurveTo(geo.cell * 0.3, -geo.cell * 0.1, geo.cell * 0.26, geo.cell * 0.36);
   ctx.quadraticCurveTo(0, geo.cell * 0.46, -geo.cell * 0.26, geo.cell * 0.36);
   ctx.quadraticCurveTo(-geo.cell * 0.3, -geo.cell * 0.1, 0, -geo.cell * 0.34);
   ctx.fill();
-  ctx.fillStyle = '#3560bd';
+  ctx.fillStyle = '#8a3a68';
   ctx.beginPath();
   ctx.moveTo(0, -geo.cell * 0.34);
   ctx.quadraticCurveTo(geo.cell * 0.2, -geo.cell * 0.08, geo.cell * 0.16, geo.cell * 0.34);
@@ -363,7 +520,7 @@ function drawPlayer(ctx, state, geo, time) {
   ctx.quadraticCurveTo(-geo.cell * 0.2, -geo.cell * 0.08, 0, -geo.cell * 0.34);
   ctx.fill();
   // Hood and face
-  ctx.fillStyle = '#1c3570';
+  ctx.fillStyle = '#4a1c38';
   ctx.beginPath();
   ctx.arc(0, -geo.cell * 0.24, geo.cell * 0.19, 0, Math.PI * 2);
   ctx.fill();
@@ -379,9 +536,9 @@ function drawPlayer(ctx, state, geo, time) {
   ctx.fillStyle = PALETTE.gold;
   roundRect(ctx, -geo.cell * 0.13, -geo.cell * 0.1, geo.cell * 0.28, geo.cell * 0.09, 3);
   ctx.fill();
-  // Arm + lantern
+  // Arm + glowing spool
   const swing = walking ? Math.sin(time * 16) * geo.cell * 0.04 : Math.sin(time * 2.2) * geo.cell * 0.02;
-  ctx.strokeStyle = '#274690';
+  ctx.strokeStyle = '#6d2a52';
   ctx.lineWidth = geo.cell * 0.09;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -390,17 +547,23 @@ function drawPlayer(ctx, state, geo, time) {
   ctx.stroke();
   const lx = geo.cell * 0.38;
   const ly = geo.cell * 0.24 + swing;
-  ctx.strokeStyle = '#5a3d16';
+  ctx.strokeStyle = '#e8c58c';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(geo.cell * 0.34, geo.cell * 0.14 + swing);
   ctx.lineTo(lx, ly - geo.cell * 0.12);
   ctx.stroke();
-  ctx.fillStyle = '#ffb347';
-  roundRect(ctx, lx - geo.cell * 0.09, ly - geo.cell * 0.12, geo.cell * 0.18, geo.cell * 0.24, 4);
+  // Glowing silk spool in hand
+  ctx.fillStyle = '#e2547a';
+  roundRect(ctx, lx - geo.cell * 0.07, ly - geo.cell * 0.1, geo.cell * 0.14, geo.cell * 0.2, 3);
   ctx.fill();
-  ctx.fillStyle = '#fff3cf';
-  roundRect(ctx, lx - geo.cell * 0.05, ly - geo.cell * 0.08, geo.cell * 0.1, geo.cell * 0.16, 3);
+  ctx.fillStyle = '#e8c58c';
+  roundRect(ctx, lx - geo.cell * 0.1, ly - geo.cell * 0.14, geo.cell * 0.2, geo.cell * 0.05, 2);
+  ctx.fill();
+  roundRect(ctx, lx - geo.cell * 0.1, ly + geo.cell * 0.09, geo.cell * 0.2, geo.cell * 0.05, 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff3f7';
+  roundRect(ctx, lx - geo.cell * 0.03, ly - geo.cell * 0.06, geo.cell * 0.05, geo.cell * 0.12, 2);
   ctx.fill();
   ctx.restore();
   return { px, py };
@@ -445,26 +608,26 @@ export function drawScene(ctx, canvas, state, time) {
   const geo = mazeGeometry(canvas, state.level);
   state.geometry = geo;
   const backdrop = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  backdrop.addColorStop(0, '#0d1330');
+  backdrop.addColorStop(0, '#2a1226');
   backdrop.addColorStop(1, PALETTE.night);
   ctx.fillStyle = backdrop;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  // Stars beyond the hedge
-  ctx.fillStyle = 'rgba(220,230,255,0.7)';
+  // Soft boutique bokeh beyond the shelves
+  ctx.fillStyle = 'rgba(255,205,220,0.7)';
   for (let i = 0; i < 70; i++) {
     const sx = hashCell(i, 77) * canvas.width;
     const sy = hashCell(31, i) * canvas.height;
     if (sx > geo.originX - 8 && sx < geo.originX + geo.width + 8
       && sy > geo.originY - 8 && sy < geo.originY + geo.height + 8) continue;
     ctx.globalAlpha = 0.25 + hashCell(i, i) * 0.6;
-    ctx.fillRect(sx, sy, 2, 2);
+    ctx.beginPath(); ctx.arc(sx, sy, 1.5 + hashCell(i, 3) * 2.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // Garden bed shadow + frame
+  // Boutique floor shadow + frame
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   roundRect(ctx, geo.originX - 14, geo.originY - 10, geo.width + 28, geo.height + 28, 16);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(245,196,81,0.35)';
+  ctx.strokeStyle = 'rgba(232,197,140,0.4)';
   ctx.lineWidth = 2;
   roundRect(ctx, geo.originX - 14, geo.originY - 14, geo.width + 28, geo.height + 28, 16);
   ctx.stroke();
@@ -485,7 +648,7 @@ export function drawScene(ctx, canvas, state, time) {
     canvas.width / 2, canvas.height / 2, canvas.height * 0.85,
   );
   vignette.addColorStop(0, 'rgba(0,0,0,0)');
-  vignette.addColorStop(1, 'rgba(2,4,12,0.42)');
+  vignette.addColorStop(1, 'rgba(12,3,10,0.45)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
