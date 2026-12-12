@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Silk Maze 丝袜迷宫 — a hosiery-boutique maze game</title>
+<title>恋足迷宫 Footprint Maze — a foot-shaped gallery maze game</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -138,7 +138,7 @@
 <div id="layout">
   <div id="stage">
     <canvas id="game-canvas" width="920" height="700"></canvas>
-    <div id="message-bar">Reach the boutique archway before closing time.</div>
+    <div id="message-bar">Follow the footprints to the glowing archway before closing time.</div>
     <div id="overlay">
       <div id="overlay-card">
         <div id="overlay-title">Through the archway!</div>
@@ -150,8 +150,8 @@
   </div>
   <aside id="sidebar">
     <div>
-      <div id="game-title">🧦 Silk Maze 丝袜迷宫</div>
-      <div id="game-subtitle">Collect silk designs, fetch each golden clasp to open its display case, dodge the snags, and reach the glowing archway before the boutique closes.</div>
+      <div id="game-title">👣 恋足迷宫</div>
+      <div id="game-subtitle">Collect foot-shaped designs, fetch each golden footprint clasp to open its display case, dodge the snags, and reach the footprint archway before the gallery closes.</div>
     </div>
     <div id="hud-grid">
       <div class="hud-cell"><div class="hud-label">Level</div><div class="hud-value" id="hud-level">1</div></div>
@@ -159,15 +159,15 @@
       <div class="hud-cell"><div class="hud-label">Steps / par</div><div class="hud-value" id="hud-steps">0</div></div>
       <div class="hud-cell"><div class="hud-label">Designs · Score</div><div class="hud-value" id="hud-coins">0</div></div>
     </div>
-    <div id="keys-row"><span id="keys-empty">No clasp yet — follow the coloured glow.</span></div>
+    <div id="keys-row"><span id="keys-empty">No footprint clasp yet — follow the coloured glow.</span></div>
     <div id="minimap-wrap">
-      <div id="minimap-title"><span>Boutique map</span><span id="minimap-percent">0% explored</span></div>
+      <div id="minimap-title"><span>Gallery map</span><span id="minimap-percent">0% explored</span></div>
       <canvas id="minimap-canvas" width="248" height="126"></canvas>
     </div>
     <div id="legend">
-      <div class="legend-item"><span class="legend-swatch" style="background:#e2547a"></span>Boutique archway</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#d9a45b"></span>Clasp &amp; its case</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#e8c58c;border-radius:50%"></span>Silk design (+2s, +50)</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#e2547a"></span>Footprint archway</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#d9a45b"></span>Footprint clasp &amp; its case</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#e8c58c;border-radius:50%"></span>Foot design (+2s, +50)</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#b03a5b"></span>Snag (−5s)</div>
     </div>
     <div id="controls"><b>WASD / arrows</b> walk · <b>click</b> to glide there · <b>R</b> restart · <b>M</b> mute. Wrong turns cost time.</div>
