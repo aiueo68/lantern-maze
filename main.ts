@@ -1,4 +1,4 @@
-// Silk Maze — hand-in program (Node 22, standard library only).
+// 恋足迷宫 Footprint Maze — hand-in program (Node 22, standard library only).
 // Copies this repository's game/ and screenshots/ into /output (or
 // MAKEFUN_OUTPUT_DIR outside the grader) and writes dossier.json with the
 // vendored make.fun library, byte for byte as the scorer rebuilds it.
@@ -27,4 +27,4 @@ const caps: DossierCaps = {
 };
 
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-console.log('Silk Maze handed in: game/, screenshots/ and dossier.json written.');
+console.log('恋足迷宫 Footprint Maze handed in: game/, screenshots/ and dossier.json written.');
