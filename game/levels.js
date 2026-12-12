@@ -9,15 +9,15 @@ export const DOOR_COLORS = [
 ];
 
 // One row per level. `braid` is the share of dead ends knocked through into
-// loops: early mazes are trees (one true route), later ones loop so a wrong
-// turn can be recovered from — but the clock is tighter.
+// loops, plus extra interior walls opened for alternate routes: every maze
+// offers several ways through, later ones loop more — but the clock is tighter.
 const LEVEL_TABLE = [
-  { cols: 11, rows: 8,  doors: 1, coins: 6,  traps: 2,  seconds: 95,  braid: 0.10, clouds: 1, cloudSpeed: 0.85, note: 'One amber case. Mind the drifting stink cloud.' },
-  { cols: 13, rows: 9,  doors: 1, coins: 8,  traps: 4,  seconds: 110, braid: 0.14, clouds: 1, cloudSpeed: 0.95, note: 'Snags and the stink cloud cost five seconds.' },
-  { cols: 15, rows: 10, doors: 2, coins: 10, traps: 5,  seconds: 130, braid: 0.18, clouds: 1, cloudSpeed: 1.05, note: 'Two cases, two footprint clasps, one stink cloud.' },
-  { cols: 17, rows: 11, doors: 2, coins: 12, traps: 7,  seconds: 148, braid: 0.22, clouds: 2, cloudSpeed: 1.15, note: 'Loops everywhere. Two stink clouds drift.' },
-  { cols: 19, rows: 12, doors: 3, coins: 14, traps: 9,  seconds: 168, braid: 0.26, clouds: 2, cloudSpeed: 1.3, note: 'Three clasps and two stink clouds to dodge.' },
-  { cols: 21, rows: 13, doors: 3, coins: 16, traps: 12, seconds: 185, braid: 0.30, clouds: 2, cloudSpeed: 1.45, note: 'The deep gallery. The stink clouds hurry.' },
+  { cols: 11, rows: 8,  doors: 1, coins: 6,  traps: 2,  seconds: 88,  braid: 0.55, clouds: 1, cloudSpeed: 0.85, note: 'One amber case. Mind the drifting stink cloud.' },
+  { cols: 13, rows: 9,  doors: 1, coins: 8,  traps: 4,  seconds: 102, braid: 0.60, clouds: 1, cloudSpeed: 0.95, note: 'Snags and the stink cloud cost five seconds.' },
+  { cols: 15, rows: 10, doors: 2, coins: 10, traps: 5,  seconds: 120, braid: 0.65, clouds: 1, cloudSpeed: 1.05, note: 'Two cases, two footprint clasps, one stink cloud.' },
+  { cols: 17, rows: 11, doors: 2, coins: 12, traps: 7,  seconds: 136, braid: 0.70, clouds: 2, cloudSpeed: 1.15, note: 'Loops everywhere. Two stink clouds drift.' },
+  { cols: 19, rows: 12, doors: 3, coins: 14, traps: 9,  seconds: 155, braid: 0.75, clouds: 2, cloudSpeed: 1.3, note: 'Three clasps and two stink clouds to dodge.' },
+  { cols: 21, rows: 13, doors: 3, coins: 16, traps: 12, seconds: 172, braid: 0.80, clouds: 2, cloudSpeed: 1.45, note: 'The deep gallery. The stink clouds hurry.' },
 ];
 
 /** Config for a 1-based level number; past the table it keeps growing. */
@@ -33,7 +33,7 @@ export function levelConfig(level) {
     coins: last.coins + extra * 2,
     traps: last.traps + extra * 2,
     seconds: last.seconds + extra * 12,
-    braid: Math.min(0.42, last.braid + extra * 0.03),
+    braid: Math.min(0.9, last.braid + extra * 0.02),
     clouds: 2,
     cloudSpeed: Math.min(1.8, last.cloudSpeed + extra * 0.08),
     note: 'After hours. Good luck.',
