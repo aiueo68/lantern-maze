@@ -1,4 +1,4 @@
-// game.js — Lantern Maze's conductor: level state, the countdown lantern,
+// game.js — Silk Maze's conductor: level state, the closing-time countdown,
 // keyboard and click-to-walk input, HUD updates, particles, win/lose flow,
 // and deterministic ?shot= staging used to photograph the real game.
 
@@ -90,8 +90,8 @@ function handleMoveEvent(event) {
   if (event.blocked === 'locked') {
     sounds.locked();
     const color = DOOR_COLORS[event.door.color];
-    showMessage(`Locked. The ${color.name} key opens this door.`);
-    floatText(state.player.x, state.player.y, `${color.name} key?`, color.main);
+    showMessage(`Locked case. The ${color.name} clasp opens it.`);
+    floatText(state.player.x, state.player.y, `${color.name} clasp?`, color.main);
     return;
   }
   if (!event.moved) return;
@@ -100,16 +100,16 @@ function handleMoveEvent(event) {
   if (event.openedDoor) {
     const color = DOOR_COLORS[event.openedDoor.color];
     sounds.door();
-    showMessage(`The ${color.name} key turns — the ${color.name} door swings open!`);
+    showMessage(`The ${color.name} clasp clicks — the ${color.name} case swings open!`);
     burst(state.player.x, state.player.y, color.main, 22);
     floatText(state.player.x, state.player.y, 'Door open!', color.main);
   }
   if (event.pickedKey) {
     const color = DOOR_COLORS[event.pickedKey.color];
     sounds.key();
-    showMessage(`You lift the ${color.name} key. Find the ${color.name} door.`);
+    showMessage(`You take the ${color.name} clasp. Find the ${color.name} case.`);
     burst(state.player.x, state.player.y, color.main, 18);
-    floatText(state.player.x, state.player.y, `${color.name} key!`, color.main);
+    floatText(state.player.x, state.player.y, `${color.name} clasp!`, color.main);
   }
   if (event.pickedCoin) {
     sounds.coin();
@@ -120,7 +120,7 @@ function handleMoveEvent(event) {
   if (event.sprungTrap) {
     sounds.trap();
     state.secondsLeft -= 5;
-    showMessage('Thorns! The lantern sputters — five seconds gone.');
+    showMessage('Snagged! A run ladders up the silk — five seconds gone.');
     burst(state.player.x, state.player.y, '#b07fe8', 16);
     floatText(state.player.x, state.player.y, '−5s', '#ff6b5e');
   }
@@ -160,14 +160,14 @@ function winLevel() {
   });
   state.totalScore += gained;
   const exploredPercent = Math.round(exploredShare(state.level, state.explored) * 100);
-  document.getElementById('overlay-title').textContent = '🏮 Through the red gate!';
+  document.getElementById('overlay-title').textContent = '🧦 Through the archway!';
   document.getElementById('overlay-text').textContent =
-    `Level ${state.levelNumber} cleared with ${formatClock(state.secondsLeft)} of lantern to spare. `
-    + `The garden deepens — level ${state.levelNumber + 1} is ${levelConfig(state.levelNumber + 1).note.toLowerCase()}`;
+    `Level ${state.levelNumber} cleared with ${formatClock(state.secondsLeft)} before closing. `
+    + `The boutique deepens — level ${state.levelNumber + 1}: ${levelConfig(state.levelNumber + 1).note.toLowerCase()}`;
   document.getElementById('overlay-stats').innerHTML = [
     [`${formatClock(state.config.seconds - state.secondsLeft)}`, 'Time'],
     [String(state.player.steps), 'Steps'],
-    [`${state.player.coins}/${state.level.coins.length}`, 'Coins'],
+    [`${state.player.coins}/${state.level.coins.length}`, 'Designs'],
     [`${exploredPercent}%`, 'Map filled'],
     [String(gained), 'Score'],
   ].map(([value, label]) => `<div class="stat-block"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`).join('');
@@ -179,13 +179,13 @@ function winLevel() {
 function loseLevel() {
   state.phase = 'lost';
   sounds.lose();
-  document.getElementById('overlay-title').textContent = '🕯️ The lantern died';
+  document.getElementById('overlay-title').textContent = '🌙 The boutique closed';
   document.getElementById('overlay-text').textContent =
-    `Darkness takes the garden ${state.level.solution.length - 1 - state.player.steps > 0 ? 'short of the gate' : 'at the gate'}. `
+    `Closing time catches you ${state.level.solution.length - 1 - state.player.steps > 0 ? 'short of the archway' : 'at the archway'}. `
     + 'The map remembers every path you walked — try the route again.';
   document.getElementById('overlay-stats').innerHTML = [
     [String(state.player.steps), 'Steps'],
-    [`${state.player.coins}/${state.level.coins.length}`, 'Coins'],
+    [`${state.player.coins}/${state.level.coins.length}`, 'Designs'],
     [`${Math.round(exploredShare(state.level, state.explored) * 100)}%`, 'Map filled'],
   ].map(([value, label]) => `<div class="stat-block"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`).join('');
   document.getElementById('overlay-button').textContent = 'Relight & retry';
@@ -206,13 +206,13 @@ function updateHud() {
   if (held.length === 0) {
     const remaining = state.level.doors.filter((door) => !door.open).length;
     keysRow.innerHTML = remaining > 0
-      ? '<span id="keys-empty">No key yet — follow the coloured glow.</span>'
-      : '<span id="keys-empty">Every door is open. Run for the gate!</span>';
+      ? '<span id="keys-empty">No clasp yet — follow the coloured glow.</span>'
+      : '<span id="keys-empty">Every case is open. Glide for the archway!</span>';
   } else {
     keysRow.innerHTML = held.map(([colorIndex, count]) => {
       const color = DOOR_COLORS[colorIndex];
       return `<span class="key-chip" style="border-color:${color.main};color:${color.main}">`
-        + `<span class="key-dot" style="background:${color.main}"></span>${color.name} key${count > 1 ? ` ×${count}` : ''}</span>`;
+        + `<span class="key-dot" style="background:${color.main}"></span>${color.name} clasp${count > 1 ? ` ×${count}` : ''}</span>`;
     }).join('');
   }
   document.getElementById('minimap-percent').textContent =
@@ -229,7 +229,7 @@ function queueWalkTo(targetX, targetY) {
   const path = findPath(state.level, { x: state.player.x, y: state.player.y }, { x: targetX, y: targetY }, blocked);
   if (!path || path.length < 2) {
     if (targetX === state.level.exit.x && targetY === state.level.exit.y) {
-      showMessage('The gate is sealed behind a locked door. Fetch its key first.');
+      showMessage('The archway is sealed behind a locked case. Fetch its clasp first.');
     }
     return;
   }
@@ -379,7 +379,7 @@ function stageShot(kind) {
     const key = state.level.keys[1];
     const towardKey = routeTo({ x: key.x, y: key.y });
     if (towardKey) walkPathInstantly(towardKey.slice(0, Math.ceil(towardKey.length * 0.75)));
-    showMessage('Teal key ahead — the teal door guards the gate.', 60);
+    showMessage('Teal clasp ahead — the teal case guards the archway.', 60);
   } else if (kind === 'key') {
     startLevel(4, baseSeed + 733103);
     const key = state.level.keys[0];
@@ -393,7 +393,7 @@ function stageShot(kind) {
     burst(state.player.x, state.player.y, DOOR_COLORS[0].main, 26);
     floatText(state.player.x, state.player.y, 'amber door open!', DOOR_COLORS[0].main);
     state.floatingTexts[state.floatingTexts.length - 1].life = 0.85; // already risen clear of the door
-    showMessage('The amber key turns — the amber door swings open!', 60);
+    showMessage('The amber clasp clicks — the amber case swings open!', 60);
   } else if (kind === 'hard') {
     startLevel(6);
     fetchKeyAndOpenDoor(0);
@@ -402,7 +402,7 @@ function stageShot(kind) {
     const towardKey = routeTo({ x: key.x, y: key.y });
     if (towardKey) walkPathInstantly(towardKey.slice(0, Math.ceil(towardKey.length * 0.85)));
     state.secondsLeft = 14;
-    showMessage('Fourteen seconds of lantern — violet key, then run!', 60);
+    showMessage('Fourteen seconds to closing — violet clasp, then glide!', 60);
   } else if (kind === 'win') {
     startLevel(2);
     fetchKeyAndOpenDoor(0);
@@ -411,7 +411,7 @@ function stageShot(kind) {
     state.secondsLeft = Math.max(23, state.secondsLeft);
     winLevel();
     overlay.classList.add('visible');
-    showMessage('Through the red gate!', 60);
+    showMessage('Through the boutique archway!', 60);
   }
   state.player.tween = 1;
   updateHud();
@@ -428,4 +428,4 @@ if (shot) {
 requestAnimationFrame(frame);
 
 // A small handle for automated play-testing in a headless browser.
-window.lanternMaze = { state, startLevel, attemptMove, queueWalkTo };
+window.silkMaze = { state, startLevel, attemptMove, queueWalkTo };
