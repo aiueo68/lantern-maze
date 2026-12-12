@@ -12,12 +12,12 @@ export const DOOR_COLORS = [
 // loops: early mazes are trees (one true route), later ones loop so a wrong
 // turn can be recovered from — but the clock is tighter.
 const LEVEL_TABLE = [
-  { cols: 11, rows: 8,  doors: 1, coins: 6,  traps: 2,  seconds: 90,  braid: 0.10, note: 'One amber case. Learn the gallery.' },
-  { cols: 13, rows: 9,  doors: 1, coins: 8,  traps: 4,  seconds: 105, braid: 0.14, note: 'Snags cost five seconds.' },
-  { cols: 15, rows: 10, doors: 2, coins: 10, traps: 5,  seconds: 125, braid: 0.18, note: 'Two cases, two footprint clasps, in order.' },
-  { cols: 17, rows: 11, doors: 2, coins: 12, traps: 7,  seconds: 140, braid: 0.22, note: 'Loops everywhere. Trust the map.' },
-  { cols: 19, rows: 12, doors: 3, coins: 14, traps: 9,  seconds: 160, braid: 0.26, note: 'Three footprint clasps between you and the archway.' },
-  { cols: 21, rows: 13, doors: 3, coins: 16, traps: 12, seconds: 175, braid: 0.30, note: 'The deep gallery. Closing is near.' },
+  { cols: 11, rows: 8,  doors: 1, coins: 6,  traps: 2,  seconds: 95,  braid: 0.10, clouds: 1, cloudSpeed: 0.85, note: 'One amber case. Mind the drifting stink cloud.' },
+  { cols: 13, rows: 9,  doors: 1, coins: 8,  traps: 4,  seconds: 110, braid: 0.14, clouds: 1, cloudSpeed: 0.95, note: 'Snags and the stink cloud cost five seconds.' },
+  { cols: 15, rows: 10, doors: 2, coins: 10, traps: 5,  seconds: 130, braid: 0.18, clouds: 1, cloudSpeed: 1.05, note: 'Two cases, two footprint clasps, one stink cloud.' },
+  { cols: 17, rows: 11, doors: 2, coins: 12, traps: 7,  seconds: 148, braid: 0.22, clouds: 2, cloudSpeed: 1.15, note: 'Loops everywhere. Two stink clouds drift.' },
+  { cols: 19, rows: 12, doors: 3, coins: 14, traps: 9,  seconds: 168, braid: 0.26, clouds: 2, cloudSpeed: 1.3, note: 'Three clasps and two stink clouds to dodge.' },
+  { cols: 21, rows: 13, doors: 3, coins: 16, traps: 12, seconds: 185, braid: 0.30, clouds: 2, cloudSpeed: 1.45, note: 'The deep gallery. The stink clouds hurry.' },
 ];
 
 /** Config for a 1-based level number; past the table it keeps growing. */
@@ -34,6 +34,8 @@ export function levelConfig(level) {
     traps: last.traps + extra * 2,
     seconds: last.seconds + extra * 12,
     braid: Math.min(0.42, last.braid + extra * 0.03),
+    clouds: 2,
+    cloudSpeed: Math.min(1.8, last.cloudSpeed + extra * 0.08),
     note: 'After hours. Good luck.',
   };
 }
