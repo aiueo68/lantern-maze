@@ -301,24 +301,24 @@ function drawExitGate(ctx, state, geo, time) {
 }
 
 // The three collectible foot types, told apart by toe lengths:
-// Egyptian 埃及脚 — toes step down like a staircase from the big toe;
-// Roman 罗马脚 — first three toes near-equal length, a level skyline;
-// Greek 希腊脚 — second toe longest, peaking above the big toe.
+// Egyptian — toes step down like a staircase from the big toe;
+// Roman — first three toes near-equal length, a level skyline;
+// Greek — second toe longest, peaking above the big toe.
 const FOOT_DESIGNS = [
   {
-    name: '埃及脚 Egyptian', body: '#c98a2d', band: '#1f6f6b', pattern: 'argyle',
+    name: 'Egyptian', body: '#c98a2d', band: '#1f6f6b', pattern: 'argyle',
     ink: 'rgba(255,240,200,0.95)',
     toes: [[0.128, -0.375, 0.062], [0.052, -0.338, 0.05], [-0.022, -0.302, 0.044],
       [-0.092, -0.27, 0.038], [-0.152, -0.242, 0.032]],
   },
   {
-    name: '罗马脚 Roman', body: '#7e2440', band: '#f7e7c8', pattern: 'dots',
+    name: 'Roman', body: '#7e2440', band: '#f7e7c8', pattern: 'dots',
     ink: 'rgba(253,243,247,0.95)',
     toes: [[0.128, -0.358, 0.06], [0.052, -0.362, 0.05], [-0.022, -0.358, 0.045],
       [-0.092, -0.316, 0.038], [-0.152, -0.28, 0.032]],
   },
   {
-    name: '希腊脚 Greek', body: '#e8e2d0', band: '#2b5ea7', pattern: 'lace',
+    name: 'Greek', body: '#e8e2d0', band: '#2b5ea7', pattern: 'lace',
     ink: 'rgba(43,94,167,0.85)',
     toes: [[0.128, -0.326, 0.06], [0.052, -0.388, 0.052], [-0.022, -0.346, 0.045],
       [-0.092, -0.3, 0.038], [-0.152, -0.264, 0.032]],
@@ -673,6 +673,84 @@ function drawPlayer(ctx, state, geo, time) {
   return { px, py };
 }
 
+
+/** The drifting athlete's-foot cloud: a greenish mist blob with
+ *  swirl wisps, stink curls and a queasy face — funny, never gross. */
+function drawCloud(ctx, geo, cloud, time) {
+  const { px, py } = centre(geo, cloud.px, cloud.py);
+  const cell = geo.cell;
+  const bob = Math.sin(time * 2.2 + cloud.phase) * cell * 0.05;
+  const fade = cloud.retreat > 0 ? Math.max(0.15, 1 - cloud.retreat / 1.2) : 1;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  // Sickly green aura so the threat reads at a glance.
+  const aura = ctx.createRadialGradient(px, py + bob, cell * 0.1, px, py + bob, cell * 0.85);
+  aura.addColorStop(0, 'rgba(143,212,90,0.50)');
+  aura.addColorStop(1, 'rgba(143,212,90,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath(); ctx.arc(px, py + bob, cell * 0.85, 0, Math.PI * 2); ctx.fill();
+  // Puff body: overlapping mist circles, widest in the middle.
+  const puffs = [
+    [-0.30, 0.10, 0.24], [-0.14, -0.10, 0.30], [0.05, -0.16, 0.34],
+    [0.24, -0.06, 0.28], [0.34, 0.12, 0.21], [0.0, 0.12, 0.30],
+  ];
+  for (const [ox, oy, r] of puffs) {
+    const wob = Math.sin(time * 3 + cloud.phase + ox * 9) * cell * 0.02;
+    const grad = ctx.createRadialGradient(
+      px + ox * cell, py + bob + oy * cell + wob, r * cell * 0.2,
+      px + ox * cell, py + bob + oy * cell + wob, r * cell);
+    grad.addColorStop(0, 'rgba(196,240,150,0.95)');
+    grad.addColorStop(0.7, 'rgba(122,196,74,0.88)');
+    grad.addColorStop(1, 'rgba(84,150,52,0.55)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(px + ox * cell, py + bob + oy * cell + wob, r * cell, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Swirl wisps trailing off both sides.
+  ctx.strokeStyle = 'rgba(168,224,99,0.75)';
+  ctx.lineWidth = Math.max(2, cell * 0.045);
+  ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    const sx = px + side * cell * 0.42;
+    const sy = py + bob + cell * 0.16;
+    ctx.beginPath();
+    ctx.arc(sx, sy, cell * 0.11, time * 2 * side, time * 2 * side + Math.PI * 1.4);
+    ctx.stroke();
+  }
+  // Stink curls rising from the top.
+  ctx.strokeStyle = 'rgba(190,235,140,0.85)';
+  ctx.lineWidth = Math.max(1.6, cell * 0.035);
+  for (const ox of [-0.16, 0.02, 0.2]) {
+    const sway = Math.sin(time * 2.6 + cloud.phase + ox * 14) * cell * 0.04;
+    ctx.beginPath();
+    ctx.moveTo(px + ox * cell, py + bob - cell * 0.38);
+    ctx.quadraticCurveTo(px + ox * cell + sway + cell * 0.06, py + bob - cell * 0.52,
+      px + ox * cell + sway, py + bob - cell * 0.66);
+    ctx.stroke();
+  }
+  // Queasy face: spiral-ish eyes and a wavy mouth.
+  ctx.strokeStyle = '#2e4d1c';
+  ctx.lineWidth = Math.max(1.8, cell * 0.04);
+  for (const ox of [-0.13, 0.13]) {
+    ctx.beginPath();
+    ctx.arc(px + ox * cell, py + bob - cell * 0.05, cell * 0.055, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#2e4d1c';
+    ctx.beginPath();
+    ctx.arc(px + ox * cell, py + bob - cell * 0.05, cell * 0.02, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  for (let i = 0; i <= 4; i++) {
+    const mx = px + (-0.14 + i * 0.07) * cell;
+    const my = py + bob + cell * 0.14 + (i % 2 === 0 ? -1 : 1) * cell * 0.03;
+    if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawParticles(ctx, state, geo) {
   for (const particle of state.particles) {
     const alpha = Math.max(0, particle.life / particle.maxLife);
@@ -749,6 +827,7 @@ export function drawScene(ctx, canvas, state, time) {
   drawExitGate(ctx, state, geo, time);
   for (const door of state.level.doors) drawDoor(ctx, state, geo, door, time);
   drawPlayer(ctx, state, geo, time);
+  for (const cloud of state.clouds || []) drawCloud(ctx, geo, cloud, time);
   drawParticles(ctx, state, geo);
   drawFloatingTexts(ctx, state, geo);
   const vignette = ctx.createRadialGradient(
@@ -759,4 +838,14 @@ export function drawScene(ctx, canvas, state, time) {
   vignette.addColorStop(1, 'rgba(12,3,10,0.45)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (state.cloudFlash > 0) {
+    const flash = ctx.createRadialGradient(
+      canvas.width / 2, canvas.height / 2, canvas.height * 0.30,
+      canvas.width / 2, canvas.height / 2, canvas.height * 0.78,
+    );
+    flash.addColorStop(0, 'rgba(120,200,60,0)');
+    flash.addColorStop(1, `rgba(110,190,50,${0.55 * state.cloudFlash})`);
+    ctx.fillStyle = flash;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 }
