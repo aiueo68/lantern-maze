@@ -138,12 +138,19 @@ function drawDoor(ctx, state, geo, door, time) {
   ctx.fillStyle = glow;
   ctx.fillRect(-geo.cell, -geo.cell, geo.cell * 2, geo.cell * 2);
   if (door.open) {
-    ctx.globalAlpha = 0.35;
-    roundRect(ctx, -thick / 2, -span / 2, thick, span * 0.22, 3);
-    ctx.fillStyle = color.dark;
-    ctx.fill();
-    roundRect(ctx, -thick / 2, span / 2 - span * 0.22, thick, span * 0.22, 3);
-    ctx.fill();
+    // Both leaves swung wide against the hedge, bright edges showing.
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(0, side * span / 2);
+      ctx.rotate(side * 1.15);
+      roundRect(ctx, -thick / 2, side > 0 ? -span * 0.46 : 0, thick, span * 0.46, 3);
+      ctx.fillStyle = color.dark;
+      ctx.fill();
+      ctx.fillStyle = color.main;
+      roundRect(ctx, -thick * 0.3, side > 0 ? -span * 0.42 : span * 0.06, thick * 0.6, span * 0.36, 3);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
     return;
   }
