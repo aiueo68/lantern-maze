@@ -167,7 +167,7 @@ function winLevel() {
   document.getElementById('overlay-stats').innerHTML = [
     [`${formatClock(state.config.seconds - state.secondsLeft)}`, 'Time'],
     [String(state.player.steps), 'Steps'],
-    [`${state.player.coins}/${state.level.coins.length}`, 'Foot designs'],
+    [`${state.player.coins}/${state.level.coins.length}`, 'Foot types 脚型'],
     [`${exploredPercent}%`, 'Map filled'],
     [String(gained), 'Score'],
   ].map(([value, label]) => `<div class="stat-block"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`).join('');
@@ -185,7 +185,7 @@ function loseLevel() {
     + 'The map remembers every path you walked — try the route again.';
   document.getElementById('overlay-stats').innerHTML = [
     [String(state.player.steps), 'Steps'],
-    [`${state.player.coins}/${state.level.coins.length}`, 'Foot designs'],
+    [`${state.player.coins}/${state.level.coins.length}`, 'Foot types 脚型'],
     [`${Math.round(exploredShare(state.level, state.explored) * 100)}%`, 'Map filled'],
   ].map(([value, label]) => `<div class="stat-block"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`).join('');
   document.getElementById('overlay-button').textContent = 'Relight & retry';
