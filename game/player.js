@@ -1,4 +1,4 @@
-// player.js — the silk-bearer: grid movement with a smooth tween between
+// player.js — the collector: grid movement with a smooth tween between
 // cells, wall collision, and picking up keys, coins and thorn traps.
 // tryMove reports what happened so game.js can play sounds and messages.
 
