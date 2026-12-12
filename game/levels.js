@@ -1,5 +1,5 @@
 // levels.js — the difficulty ladder: how big each maze is, how many locked
-// doors, coins and thorn traps it holds, and how long the lantern burns.
+// case doors, silk designs and snag traps it holds, and time to closing.
 // Every level is harder for a stated reason, never just bigger.
 
 export const DOOR_COLORS = [
@@ -12,12 +12,12 @@ export const DOOR_COLORS = [
 // loops: early mazes are trees (one true route), later ones loop so a wrong
 // turn can be recovered from — but the clock is tighter.
 const LEVEL_TABLE = [
-  { cols: 11, rows: 8,  doors: 1, coins: 6,  traps: 2,  seconds: 90,  braid: 0.10, note: 'One amber door. Learn the garden.' },
-  { cols: 13, rows: 9,  doors: 1, coins: 8,  traps: 4,  seconds: 105, braid: 0.14, note: 'Thorns bite five seconds.' },
-  { cols: 15, rows: 10, doors: 2, coins: 10, traps: 5,  seconds: 125, braid: 0.18, note: 'Two doors, two keys, in order.' },
+  { cols: 11, rows: 8,  doors: 1, coins: 6,  traps: 2,  seconds: 90,  braid: 0.10, note: 'One amber case. Learn the boutique.' },
+  { cols: 13, rows: 9,  doors: 1, coins: 8,  traps: 4,  seconds: 105, braid: 0.14, note: 'Snags cost five seconds.' },
+  { cols: 15, rows: 10, doors: 2, coins: 10, traps: 5,  seconds: 125, braid: 0.18, note: 'Two cases, two clasps, in order.' },
   { cols: 17, rows: 11, doors: 2, coins: 12, traps: 7,  seconds: 140, braid: 0.22, note: 'Loops everywhere. Trust the map.' },
-  { cols: 19, rows: 12, doors: 3, coins: 14, traps: 9,  seconds: 160, braid: 0.26, note: 'Three keys between you and the gate.' },
-  { cols: 21, rows: 13, doors: 3, coins: 16, traps: 12, seconds: 175, braid: 0.30, note: 'The deep garden. The lantern is short.' },
+  { cols: 19, rows: 12, doors: 3, coins: 14, traps: 9,  seconds: 160, braid: 0.26, note: 'Three clasps between you and the archway.' },
+  { cols: 21, rows: 13, doors: 3, coins: 16, traps: 12, seconds: 175, braid: 0.30, note: 'The deep boutique. Closing is near.' },
 ];
 
 /** Config for a 1-based level number; past the table it keeps growing. */
@@ -34,7 +34,7 @@ export function levelConfig(level) {
     traps: last.traps + extra * 2,
     seconds: last.seconds + extra * 12,
     braid: Math.min(0.42, last.braid + extra * 0.03),
-    note: 'Beyond the last lantern. Good luck.',
+    note: 'After hours. Good luck.',
   };
 }
 
@@ -42,7 +42,7 @@ export function levelCount() {
   return LEVEL_TABLE.length;
 }
 
-/** Score for a finished run: coins and leftover lantern time, minus dawdling. */
+/** Score for a finished run: designs and leftover time, minus dawdling. */
 export function scoreForRun({ coins, secondsLeft, steps, parSteps }) {
   const coinPoints = coins * 50;
   const timePoints = Math.max(0, Math.round(secondsLeft)) * 10;
