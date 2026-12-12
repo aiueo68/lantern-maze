@@ -80,16 +80,34 @@ export function inside(cols, rows, x, y) {
  */
 export function braidMaze(cells, cols, rows, braidShare, rng, regionOf = null) {
   const at = (x, y) => cells[y * cols + x];
+  const sameRegion = (cell, dir) => !regionOf
+    || regionOf.get(cellKey(cell.x, cell.y)) === regionOf.get(cellKey(cell.x + dir.dx, cell.y + dir.dy));
+  // Pass 1: knock through most dead ends so they become loops, not traps.
   for (const cell of shuffled(cells, rng)) {
     const open = DIRS.filter((dir) => !cell.walls[dir.wall]);
     if (open.length !== 1 || rng() > braidShare) continue;
     const closed = DIRS.filter((dir) => cell.walls[dir.wall]
       && inside(cols, rows, cell.x + dir.dx, cell.y + dir.dy)
-      && (!regionOf || regionOf.get(cellKey(cell.x, cell.y)) === regionOf.get(cellKey(cell.x + dir.dx, cell.y + dir.dy))));
+      && sameRegion(cell, dir));
     if (closed.length === 0) continue;
     const dir = closed[Math.floor(rng() * closed.length)];
     cell.walls[dir.wall] = false;
     at(cell.x + dir.dx, cell.y + dir.dy).walls[dir.opposite] = false;
+  }
+  // Pass 2: open extra interior walls anywhere (same door-region only) so
+  // the gallery has several genuine routes, not one true path with spurs.
+  // Each interior wall is considered once (east/south) to keep odds honest.
+  const loopShare = braidShare * 0.38;
+  for (const cell of shuffled(cells, rng)) {
+    for (const dir of DIRS) {
+      if (dir.name !== 'east' && dir.name !== 'south') continue;
+      if (!cell.walls[dir.wall]) continue;
+      if (!inside(cols, rows, cell.x + dir.dx, cell.y + dir.dy)) continue;
+      if (!sameRegion(cell, dir)) continue;
+      if (rng() > loopShare) continue;
+      cell.walls[dir.wall] = false;
+      at(cell.x + dir.dx, cell.y + dir.dy).walls[dir.opposite] = false;
+    }
   }
 }
 
