@@ -64,6 +64,11 @@ export const sounds = {
     tone({ frequency: 196, endFrequency: 392, seconds: 0.32, type: 'triangle', gain: 0.1 });
     tone({ frequency: 784, seconds: 0.22, gain: 0.06, delay: 0.18 });
   },
+  cloud() {
+    // Queasy descending wobble for the athlete's-foot cloud.
+    tone({ frequency: 520, endFrequency: 180, seconds: 0.4, type: 'sine', gain: 0.1 });
+    tone({ frequency: 390, endFrequency: 140, seconds: 0.45, type: 'triangle', gain: 0.07, delay: 0.08 });
+  },
   trap() {
     tone({ frequency: 740, endFrequency: 160, seconds: 0.24, type: 'sawtooth', gain: 0.07 });
   },
