@@ -4,7 +4,8 @@
 
 import { generateLevel, findPath, DIRS } from './maze.js';
 import { levelConfig, scoreForRun, formatClock, DOOR_COLORS } from './levels.js';
-import { createPlayer, tryMove, advancePlayerTween, revealAround, holdsKeyFor } from './player.js';
+import { createPlayer, tryMove, advancePlayerTween, revealAround, holdsKeyFor, playerPosition } from './player.js';
+import { spawnClouds, advanceClouds, dissipateCloud, CLOUD_PENALTY_SECONDS, CLOUD_STUN_SECONDS, CLOUD_INVULN_SECONDS } from './cloud.js';
 import { drawScene } from './render.js';
 import { drawMinimap, exploredShare } from './minimap.js';
 import { sounds, wakeAudio, setMuted, isMuted } from './audio.js';
@@ -35,6 +36,11 @@ const state = {
   messageUntil: 0,
   lastTickSecond: -1,
   totalScore: 0,
+  clouds: [],
+  cloudFlash: 0,     // green vignette strength after a cloud hit
+  stunUntil: 0,      // performance.now() until which movement is dizzy-blocked
+  invulnUntil: 0,    // grace period so a cloud cannot chain-hit
+  cloudHits: 0,
 };
 
 function startLevel(levelNumber, seed = baseSeed + levelNumber * 7919) {
@@ -51,6 +57,10 @@ function startLevel(levelNumber, seed = baseSeed + levelNumber * 7919) {
   state.particles = [];
   state.floatingTexts = [];
   state.lastTickSecond = -1;
+  state.clouds = spawnClouds(state.level, state.config.clouds || 1, state.config.cloudSpeed || 1);
+  state.cloudFlash = 0;
+  state.stunUntil = 0;
+  state.invulnUntil = 0;
   overlay.classList.remove('visible');
   showMessage(`Level ${levelNumber} — ${state.config.note}`, 3.4);
   updateHud();
@@ -134,7 +144,28 @@ function handleMoveEvent(event) {
 
 function attemptMove(dirName) {
   if (state.phase !== 'playing') return;
+  if (performance.now() < state.stunUntil) return; // still dizzy from the cloud
   handleMoveEvent(tryMove(state.level, state.player, dirName));
+}
+
+function cloudHit() {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.phase !== 'playing') return;
+  state.invulnUntil = now + CLOUD_INVULN_SECONDS * 1000;
+  state.stunUntil = now + CLOUD_STUN_SECONDS * 1000;
+  state.cloudFlash = 1;
+  state.cloudHits++;
+  state.secondsLeft -= CLOUD_PENALTY_SECONDS;
+  state.walkQueue = [];
+  sounds.cloud();
+  showMessage('The athlete\'s-foot cloud catches you — five seconds gone, head spinning!');
+  burst(state.player.x, state.player.y, '#8fd45a', 20);
+  floatText(state.player.x, state.player.y, '−5s stink!', '#a8e063');
+  const pos = playerPosition(state.player);
+  for (const cloud of state.clouds) {
+    if (Math.hypot(cloud.px - pos.x, cloud.py - pos.y) < 1.2) dissipateCloud(state.level, cloud, pos);
+  }
+  updateHud();
 }
 
 function currentScore() {
@@ -167,7 +198,7 @@ function winLevel() {
   document.getElementById('overlay-stats').innerHTML = [
     [`${formatClock(state.config.seconds - state.secondsLeft)}`, 'Time'],
     [String(state.player.steps), 'Steps'],
-    [`${state.player.coins}/${state.level.coins.length}`, 'Foot types 脚型'],
+    [`${state.player.coins}/${state.level.coins.length}`, 'Foot types'],
     [`${exploredPercent}%`, 'Map filled'],
     [String(gained), 'Score'],
   ].map(([value, label]) => `<div class="stat-block"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`).join('');
@@ -185,7 +216,7 @@ function loseLevel() {
     + 'The map remembers every path you walked — try the route again.';
   document.getElementById('overlay-stats').innerHTML = [
     [String(state.player.steps), 'Steps'],
-    [`${state.player.coins}/${state.level.coins.length}`, 'Foot types 脚型'],
+    [`${state.player.coins}/${state.level.coins.length}`, 'Foot types'],
     [`${Math.round(exploredShare(state.level, state.explored) * 100)}%`, 'Map filled'],
   ].map(([value, label]) => `<div class="stat-block"><div class="stat-value">${value}</div><div class="stat-label">${label}</div></div>`).join('');
   document.getElementById('overlay-button').textContent = 'Relight & retry';
@@ -311,6 +342,7 @@ function frame(now) {
       state.secondsLeft = 0;
       loseLevel();
     }
+    if (advanceClouds(state.level, state.clouds, playerPosition(state.player), delta)) cloudHit();
     if (settled && state.phase === 'playing') {
       if (state.walkQueue.length > 0) attemptMove(state.walkQueue.shift());
       else if (state.heldDir) attemptMove(state.heldDir);
@@ -324,6 +356,7 @@ function frame(now) {
     particle.vy += 2.2 * delta;
   }
   state.particles = state.particles.filter((particle) => particle.life > 0);
+  state.cloudFlash = Math.max(0, state.cloudFlash - delta * 1.4);
   for (const text of state.floatingTexts) text.life -= delta;
   state.floatingTexts = state.floatingTexts.filter((text) => text.life > 0);
   if (now > state.messageUntil) messageBar.style.opacity = '0';
@@ -372,6 +405,23 @@ function fetchKeyAndOpenDoor(doorIndex) {
   if (beyond) walkPathInstantly(beyond);
 }
 
+// Park the first cloud a few explored cells from the player, drifting away,
+// so the honest screenshot shows the enemy the player is dodging.
+function stageCloudNearPlayer() {
+  const cloud = state.clouds[0];
+  if (!cloud) return;
+  const candidates = state.level.cells.filter((cell) => {
+    const d = Math.abs(cell.x - state.player.x) + Math.abs(cell.y - state.player.y);
+    return d >= 2 && d <= 4 && state.explored.has(`${cell.x},${cell.y}`);
+  });
+  const spot = candidates[Math.floor(candidates.length / 2)] || { x: state.player.x + 2, y: state.player.y };
+  cloud.x = spot.x; cloud.y = spot.y; cloud.px = spot.x; cloud.py = spot.y;
+  cloud.retreat = 0;
+  cloud.path = [];
+  const path = findPath(state.level, spot, state.level.exit);
+  if (path && path.length > 1) cloud.path = path.slice(1);
+}
+
 function stageShot(kind) {
   if (kind === 'cover') {
     startLevel(3);
@@ -379,7 +429,8 @@ function stageShot(kind) {
     const key = state.level.keys[1];
     const towardKey = routeTo({ x: key.x, y: key.y });
     if (towardKey) walkPathInstantly(towardKey.slice(0, Math.ceil(towardKey.length * 0.75)));
-    showMessage('Teal footprint clasp ahead — the teal case guards the archway.', 60);
+    stageCloudNearPlayer();
+    showMessage('Teal clasp ahead — and the stink cloud drifts between you and the case!', 60);
   } else if (kind === 'key') {
     startLevel(4, baseSeed + 733103);
     const key = state.level.keys[0];
@@ -402,7 +453,8 @@ function stageShot(kind) {
     const towardKey = routeTo({ x: key.x, y: key.y });
     if (towardKey) walkPathInstantly(towardKey.slice(0, Math.ceil(towardKey.length * 0.85)));
     state.secondsLeft = 14;
-    showMessage('Fourteen seconds to closing — violet footprint clasp, then glide!', 60);
+    stageCloudNearPlayer();
+    showMessage('Fourteen seconds — violet clasp ahead, stink clouds closing in!', 60);
   } else if (kind === 'win') {
     startLevel(2);
     fetchKeyAndOpenDoor(0);
