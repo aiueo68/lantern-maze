@@ -1,4 +1,4 @@
-# 👣 恋足迷宫 · FOOTPRINT MAZE
+# 👣 FOOTPRINT MAZE · 恋足迷宫
 
 [![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/c/best-maze-game-20261212-1200)
 [![rank](https://make.fun/badge/best-maze-game-20261212-1200/aiueo68/lantern-maze/rank.svg)](https://make.fun/c/best-maze-game-20261212-1200)
@@ -6,8 +6,11 @@
 
 A foot-shaped gallery maze game for the browser. You are the collector:
 fetch each golden footprint clasp, open its matching display case, collect
-the three foot types — 埃及脚 Egyptian (toes stepping down), 罗马脚 Roman
-(first three toes level) and 希腊脚 Greek (second toe longest) — for extra time, dodge the snags, and follow the footprints to the glowing archway
+the three foot types — Egyptian (toes stepping down), Roman
+(first three toes level) and Greek (second toe longest) — for extra time,
+dodge the snags and the drifting athlete's-foot stink cloud that
+patrols the corridors (a touch costs five seconds and a dizzy moment),
+and follow the footprints to the glowing archway
 before closing time. The gallery map fills in as you walk, so a wrong turn
 is never wasted — but it always costs time.
 
@@ -34,6 +37,7 @@ Each source file has one job:
 | `game/game.js` | State, timer, input, win/lose flow |
 | `game/maze.js` | Recursive-backtracker generation, doors/keys/coins/traps placement, BFS routes |
 | `game/player.js` | Movement, collision, pickups |
+| `game/cloud.js` | The patrolling stink cloud: patrol paths, touch penalty, dissipation |
 | `game/render.js` | Canvas art: shelving, footprint motifs, archway, foot-shaped designs |
 | `game/minimap.js` | The fog-of-war gallery map |
 | `game/audio.js` | WebAudio-synthesised sound, no audio files |
