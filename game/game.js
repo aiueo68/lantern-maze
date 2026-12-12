@@ -138,6 +138,7 @@ function attemptMove(dirName) {
 }
 
 function currentScore() {
+  if (state.phase === 'won') return state.totalScore; // already banked by winLevel
   return state.totalScore + scoreForRun({
     coins: state.player.coins,
     secondsLeft: state.secondsLeft,
@@ -387,10 +388,12 @@ function stageShot(kind) {
     const door = state.level.doors[0];
     const toDoorstep = routeTo(door.a);
     if (toDoorstep) walkPathInstantly(toDoorstep);
-    burst(state.player.x, state.player.y, DOOR_COLORS[0].main, 18);
-    floatText(state.player.x, state.player.y, 'amber key!', DOOR_COLORS[0].main);
+    const throughDoor = routeTo(door.b);
+    if (throughDoor && throughDoor.length > 1) walkPathInstantly(throughDoor.slice(0, 2));
+    burst(state.player.x, state.player.y, DOOR_COLORS[0].main, 26);
+    floatText(state.player.x, state.player.y, 'amber door open!', DOOR_COLORS[0].main);
     state.floatingTexts[state.floatingTexts.length - 1].life = 0.85; // already risen clear of the door
-    showMessage('Amber key in hand — one step and the amber door opens.', 60);
+    showMessage('The amber key turns — the amber door swings open!', 60);
   } else if (kind === 'hard') {
     startLevel(6);
     fetchKeyAndOpenDoor(0);
