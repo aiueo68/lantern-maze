@@ -1,4 +1,4 @@
-# 👣 恋足迷宫 Footprint Maze
+# 👣 恋足迷宫 · FOOTPRINT MAZE
 
 [![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/c/best-maze-game-20261212-1200)
 [![rank](https://make.fun/badge/best-maze-game-20261212-1200/aiueo68/lantern-maze/rank.svg)](https://make.fun/c/best-maze-game-20261212-1200)
@@ -6,8 +6,8 @@
 
 A foot-shaped gallery maze game for the browser. You are the collector:
 fetch each golden footprint clasp, open its matching display case, collect
-foot-shaped designs in argyle, polka-dot and lace-edge patterns for extra
-time, dodge the snags, and follow the footprints to the glowing archway
+the three foot types — 埃及脚 Egyptian (toes stepping down), 罗马脚 Roman
+(first three toes level) and 希腊脚 Greek (second toe longest) — for extra time, dodge the snags, and follow the footprints to the glowing archway
 before closing time. The gallery map fills in as you walk, so a wrong turn
 is never wasted — but it always costs time.
 
