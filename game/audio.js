@@ -1,5 +1,5 @@
 // audio.js — every sound is synthesised with WebAudio; the game ships no
-// audio files. A soft pentatonic palette keeps the boutique calm, with
+// audio files. A soft pentatonic palette keeps the gallery calm, with
 // sharper stings for snags and a little arpeggio at the archway.
 
 let context = null;
